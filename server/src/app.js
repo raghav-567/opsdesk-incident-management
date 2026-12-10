@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 import { errorHandler } from './middleware/errorHandler.js';
 import { notFound } from './middleware/notFound.js';
+import { writeRateLimit } from './middleware/rateLimit.js';
 import { healthRouter } from './modules/health/health.routes.js';
 
 /**
@@ -23,6 +24,7 @@ export function createApp({
   if (nodeEnv === 'development') app.use(morgan('dev'));
 
   const v1 = Router();
+  v1.use(writeRateLimit(nodeEnv));
   v1.use('/health', healthRouter);
   app.use('/api/v1', v1);
 
