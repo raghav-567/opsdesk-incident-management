@@ -6,6 +6,8 @@ import { errorHandler } from './middleware/errorHandler.js';
 import { notFound } from './middleware/notFound.js';
 import { writeRateLimit } from './middleware/rateLimit.js';
 import { healthRouter } from './modules/health/health.routes.js';
+import { incidentRouter } from './modules/incidents/incident.routes.js';
+import { teamRouter } from './modules/team/team.routes.js';
 
 /**
  * Builds the Express app without listening, so tests can drive it with supertest.
@@ -26,6 +28,8 @@ export function createApp({
   const v1 = Router();
   v1.use(writeRateLimit(nodeEnv));
   v1.use('/health', healthRouter);
+  v1.use('/team-members', teamRouter);
+  v1.use('/incidents', incidentRouter);
   app.use('/api/v1', v1);
 
   app.use(notFound);
