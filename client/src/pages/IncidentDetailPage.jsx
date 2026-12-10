@@ -1,0 +1,89 @@
+import { useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { ActivityTimeline } from '../components/incidents/ActivityTimeline.jsx';
+import { CommentsSection } from '../components/incidents/Comments.jsx';
+import { EditIncidentModal } from '../components/incidents/EditIncidentModal.jsx';
+import { IncidentControls } from '../components/incidents/IncidentControls.jsx';
+import { IncidentHeader } from '../components/incidents/IncidentHeader.jsx';
+import { ConfirmDialog } from '../components/ui/ConfirmDialog.jsx';
+import { ErrorState, Spinner } from '../components/ui/States.jsx';
+import { useToast } from '../components/ui/toast/useToast.js';
+import { useIncident } from '../hooks/useIncidentDetail.js';
+import { useDeleteIncident } from '../hooks/useIncidentMutations.js';
+import { NotFoundPage } from './NotFoundPage.jsx';
+
+export function IncidentDetailPage() {
+  const { key: rawKey } = useParams();
+  const key = rawKey.toUpperCase();
+  const navigate = useNavigate();
+  const toast = useToast();
+  const incident = useIncident(key);
+  const remove = useDeleteIncident(key);
+  const [editing, setEditing] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+
+  if (incident.isPending) return <Spinner label="Loading incident…" className="py-10" />;
+  if (incident.isError) {
+    if (incident.error.status === 404 || incident.error.code === 'INVALID_ID') {
+      return <NotFoundPage message={`Incident ${key} does not exist or was deleted.`} />;
+    }
+    return <ErrorState title="Could not load incident" error={incident.error} onRetry={incident.refetch} />;
+  }
+
+  const data = incident.data;
+
+  const confirmDelete = () =>
+    remove.mutate(undefined, {
+      onSuccess: () => {
+        toast.success(`${data.key} deleted`);
+        navigate('/incidents');
+      },
+      onError: (err) => {
+        setConfirming(false);
+        toast.error(`Could not delete: ${err.message}`);
+      },
+    });
+
+  return (
+    <div className="space-y-6">
+      <IncidentHeader
+        incident={data}
+        onEdit={() => setEditing(true)}
+        onDelete={() => setConfirming(true)}
+      />
+      <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
+        <div className="space-y-6">
+          <section aria-labelledby="description-heading" className="rounded-lg border border-slate-200 bg-white p-5">
+            <h2 id="description-heading" className="mb-2 text-base font-semibold">
+              Description
+            </h2>
+            {data.description ? (
+              <p className="text-sm whitespace-pre-wrap text-slate-700">{data.description}</p>
+            ) : (
+              <p className="text-sm text-slate-400 italic">No description.</p>
+            )}
+          </section>
+          <div className="rounded-lg border border-slate-200 bg-white p-5">
+            <CommentsSection incidentKey={key} />
+          </div>
+        </div>
+        <aside className="space-y-6">
+          <IncidentControls incident={data} />
+          <ActivityTimeline incidentKey={key} />
+        </aside>
+      </div>
+
+      <EditIncidentModal incident={data} open={editing} onClose={() => setEditing(false)} />
+      <ConfirmDialog
+        open={confirming}
+        title={`Delete ${data.key}?`}
+        message="The incident will be hidden from lists and the dashboard. Its history is kept."
+        confirmLabel="Delete incident"
+        danger
+        loading={remove.isPending}
+        onConfirm={confirmDelete}
+        onCancel={() => setConfirming(false)}
+      />
+    </div>
+  );
+}
