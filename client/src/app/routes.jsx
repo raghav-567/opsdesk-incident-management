@@ -4,6 +4,7 @@ import { IncidentCreatePage } from '../pages/IncidentCreatePage.jsx';
 import { IncidentDetailPage } from '../pages/IncidentDetailPage.jsx';
 import { IncidentListPage } from '../pages/IncidentListPage.jsx';
 import { NotFoundPage } from '../pages/NotFoundPage.jsx';
+import { RouteError } from './RouteError.jsx';
 
 /** Opt in to React Router v7 behaviour now (silences the v6 future-flag warnings). */
 export const routerFuture = {

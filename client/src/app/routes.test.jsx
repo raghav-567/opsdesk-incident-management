@@ -5,7 +5,7 @@ import { renderWithProviders } from '../test/renderWithProviders.jsx';
 
 describe('app routes', () => {
   it('renders the shell with navigation and the dashboard at /', () => {
-    mockApi();
+    mockApi({ 'GET /stats/dashboard': { status: 503, body: {} } });
     renderWithProviders({ path: '/' });
     expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Dashboard' })).toBeInTheDocument();
