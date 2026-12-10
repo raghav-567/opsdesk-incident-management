@@ -1,11 +1,7 @@
 import { NavLink } from 'react-router-dom';
+import { NAV_ITEMS } from './navItems.js';
 
-const navItems = [
-  { to: '/', label: 'Dashboard', end: true },
-  { to: '/incidents', label: 'Incidents', end: true },
-  { to: '/incidents/new', label: 'Report incident' },
-];
-
+/** Desktop navigation (md and up). Small screens use the nav in the top bar. */
 export function Sidebar() {
   return (
     <aside className="hidden w-56 shrink-0 bg-slate-900 text-slate-100 md:block">
@@ -14,7 +10,7 @@ export function Sidebar() {
         <span className="text-lg font-semibold tracking-tight">OpsDesk</span>
       </div>
       <nav aria-label="Main" className="flex flex-col gap-1 px-3">
-        {navItems.map((item) => (
+        {NAV_ITEMS.map((item) => (
           <NavLink
             key={item.to}
             to={item.to}

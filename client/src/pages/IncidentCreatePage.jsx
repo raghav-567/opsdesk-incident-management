@@ -2,9 +2,11 @@ import { useNavigate } from 'react-router-dom';
 import { IncidentForm } from '../components/incidents/IncidentForm.jsx';
 import { toPayload } from '../components/incidents/incidentFormSchema.js';
 import { useToast } from '../components/ui/toast/useToast.js';
+import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
 import { useCreateIncident } from '../hooks/useIncidentMutations.js';
 
 export function IncidentCreatePage() {
+  useDocumentTitle('Report incident');
   const navigate = useNavigate();
   const toast = useToast();
   const create = useCreateIncident();

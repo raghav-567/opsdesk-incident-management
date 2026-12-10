@@ -20,6 +20,7 @@ export const routes = [
   {
     path: '/',
     element: <AppShell />,
+    errorElement: <RouteError />,
     children: [
       { index: true, element: <DashboardPage /> },
       { path: 'incidents', element: <IncidentListPage /> },

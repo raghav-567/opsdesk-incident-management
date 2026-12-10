@@ -10,6 +10,7 @@ import {
 import { StatCard } from '../components/dashboard/StatCard.jsx';
 import { EmptyState, ErrorState, Spinner } from '../components/ui/States.jsx';
 import { useDashboardStats } from '../hooks/useDashboardStats.js';
+import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
 
 const formatMttr = (hours) => {
   if (hours == null) return '—';
@@ -17,6 +18,7 @@ const formatMttr = (hours) => {
 };
 
 export function DashboardPage() {
+  useDocumentTitle('Dashboard');
   const stats = useDashboardStats();
   return (
     <div className="space-y-6">

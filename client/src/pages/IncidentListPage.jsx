@@ -3,6 +3,7 @@ import { IncidentFilters } from '../components/incidents/IncidentFilters.jsx';
 import { IncidentTable } from '../components/incidents/IncidentTable.jsx';
 import { Pagination } from '../components/ui/Pagination.jsx';
 import { EmptyState, ErrorState, Spinner } from '../components/ui/States.jsx';
+import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
 import { useIncidents } from '../hooks/useIncidents.js';
 import { useUrlFilters } from '../hooks/useUrlFilters.js';
 
@@ -10,6 +11,7 @@ const linkButton =
   'inline-flex items-center rounded-md bg-indigo-600 px-3.5 py-2 text-sm font-medium text-white hover:bg-indigo-500';
 
 export function IncidentListPage() {
+  useDocumentTitle('Incidents');
   const urlFilters = useUrlFilters();
   const { filters, setFilters, clearFilters, isFiltered } = urlFilters;
   const query = useIncidents(filters);

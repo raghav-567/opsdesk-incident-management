@@ -8,6 +8,7 @@ import { IncidentHeader } from '../components/incidents/IncidentHeader.jsx';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog.jsx';
 import { ErrorState, Spinner } from '../components/ui/States.jsx';
 import { useToast } from '../components/ui/toast/useToast.js';
+import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
 import { useIncident } from '../hooks/useIncidentDetail.js';
 import { useDeleteIncident } from '../hooks/useIncidentMutations.js';
 import { NotFoundPage } from './NotFoundPage.jsx';
@@ -19,6 +20,7 @@ export function IncidentDetailPage() {
   const toast = useToast();
   const incident = useIncident(key);
   const remove = useDeleteIncident(key);
+  useDocumentTitle(incident.data ? `${incident.data.key} ${incident.data.title}` : key);
   const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);
 
