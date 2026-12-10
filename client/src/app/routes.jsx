@@ -1,5 +1,6 @@
 import { AppShell } from '../components/layout/AppShell.jsx';
 import { DashboardPage } from '../pages/DashboardPage.jsx';
+import { IncidentCreatePage } from '../pages/IncidentCreatePage.jsx';
 import { IncidentListPage } from '../pages/IncidentListPage.jsx';
 import { NotFoundPage } from '../pages/NotFoundPage.jsx';
 
@@ -20,6 +21,7 @@ export const routes = [
     children: [
       { index: true, element: <DashboardPage /> },
       { path: 'incidents', element: <IncidentListPage /> },
+      { path: 'incidents/new', element: <IncidentCreatePage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

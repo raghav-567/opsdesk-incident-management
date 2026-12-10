@@ -1,0 +1,35 @@
+import { useNavigate } from 'react-router-dom';
+import { IncidentForm } from '../components/incidents/IncidentForm.jsx';
+import { toPayload } from '../components/incidents/incidentFormSchema.js';
+import { useToast } from '../components/ui/toast/useToast.js';
+import { useCreateIncident } from '../hooks/useIncidentMutations.js';
+
+export function IncidentCreatePage() {
+  const navigate = useNavigate();
+  const toast = useToast();
+  const create = useCreateIncident();
+
+  const onSubmit = async (values) => {
+    const incident = await create.mutateAsync(toPayload(values));
+    toast.success(`${incident.key} reported`);
+    navigate(`/incidents/${incident.key}`);
+  };
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-5">
+      <div>
+        <h1 className="text-2xl font-semibold">Report incident</h1>
+        <p className="mt-1 text-sm text-slate-500">
+          It will be logged as reported by the team member you are acting as.
+        </p>
+      </div>
+      <div className="rounded-lg border border-slate-200 bg-white p-5">
+        <IncidentForm
+          onSubmit={onSubmit}
+          onCancel={() => navigate('/incidents')}
+          submitLabel="Report incident"
+        />
+      </div>
+    </div>
+  );
+}
