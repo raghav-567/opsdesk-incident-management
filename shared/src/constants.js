@@ -4,6 +4,8 @@ export const ROLES = /** @type {const} */ (['engineer', 'lead', 'manager']);
 
 /** Lower rank = more severe. Stored on incidents so sorting by severity is semantic. */
 export const SEVERITY_RANK = Object.freeze({ Critical: 1, High: 2, Medium: 3, Low: 4 });
+/** Lifecycle order, so sorting by status is Open → Investigating → Resolved, not alphabetical. */
+export const STATUS_RANK = Object.freeze({ Open: 1, Investigating: 2, Resolved: 3 });
 
 export const SORT_FIELDS = /** @type {const} */ ([
   'createdAt',

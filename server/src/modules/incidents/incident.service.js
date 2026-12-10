@@ -2,6 +2,7 @@ import { formatIncidentKey } from '@opsdesk/shared';
 import { Counter, Incident, TeamMember } from '../../models/index.js';
 import { ApiError } from '../../utils/ApiError.js';
 import { diffIncident } from '../../utils/diff.js';
+import { escapeRegex } from '../../utils/escapeRegex.js';
 import { logActivities, logActivity } from '../activity/activity.service.js';
 import { INCIDENT_POPULATE, findLiveIncident } from './incident.lookup.js';
 
@@ -81,15 +82,45 @@ export async function deleteIncident(idOrKey, actor) {
   return doc;
 }
 
-export async function listIncidents({ page, limit }) {
+/** Builds the Mongo filter from validated list params. Live incidents only. */
+export function buildListFilter({ q, status, severity, assignee }) {
   const filter = { deletedAt: null };
-  const [items, total] = await Promise.all([
-    Incident.find(filter)
-      .sort({ createdAt: -1, _id: -1 })
-      .skip((page - 1) * limit)
-      .limit(limit)
-      .populate(INCIDENT_POPULATE),
-    Incident.countDocuments(filter),
-  ]);
+  if (status?.length) filter.status = { $in: status };
+  if (severity?.length) filter.severity = { $in: severity };
+  if (assignee) filter.assignee = assignee === 'unassigned' ? null : assignee;
+  if (q) {
+    // Case-insensitive substring match; $text would miss partial words ("data" ≠ "database").
+    const rx = new RegExp(escapeRegex(q), 'i');
+    filter.$or = [{ title: rx }, { description: rx }, { key: rx }];
+  }
+  return filter;
+}
+
+/**
+ * Maps the public sort field to stored fields. Rank fields make severity and status sort
+ * semantically: severity `desc` = most severe first; status `asc` = Open → Resolved.
+ */
+export function buildSort(sort, order) {
+  const dir = order === 'asc' ? 1 : -1;
+  switch (sort) {
+    case 'severity':
+      return { severityRank: -dir, createdAt: -1, _id: -1 };
+    case 'status':
+      return { statusRank: dir, createdAt: -1, _id: -1 };
+    default:
+      return { [sort]: dir, _id: dir };
+  }
+}
+
+export async function listIncidents({ page, limit, sort, order, ...filters }) {
+  const filter = buildListFilter(filters);
+  let query = Incident.find(filter)
+    .sort(buildSort(sort, order))
+    .skip((page - 1) * limit)
+    .limit(limit)
+    .populate(INCIDENT_POPULATE);
+  if (sort === 'title') query = query.collation({ locale: 'en', strength: 2 });
+
+  const [items, total] = await Promise.all([query, Incident.countDocuments(filter)]);
   return { items, meta: { page, limit, total, totalPages: Math.ceil(total / limit) } };
 }
