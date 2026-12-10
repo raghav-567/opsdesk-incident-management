@@ -1,23 +1,11 @@
-import { OBJECT_ID_REGEX, formatIncidentKey } from '@opsdesk/shared';
-import { Counter, Incident, MEMBER_SUMMARY, TeamMember } from '../../models/index.js';
+import { formatIncidentKey } from '@opsdesk/shared';
+import { Counter, Incident, TeamMember } from '../../models/index.js';
 import { ApiError } from '../../utils/ApiError.js';
+import { diffIncident } from '../../utils/diff.js';
+import { logActivities, logActivity } from '../activity/activity.service.js';
+import { INCIDENT_POPULATE, findLiveIncident } from './incident.lookup.js';
 
-const POPULATE = [
-  { path: 'assignee', select: MEMBER_SUMMARY },
-  { path: 'reporter', select: MEMBER_SUMMARY },
-];
-
-/** Builds the filter for an `:id` that may be an ObjectId or a key like INC-0042. */
-function idFilter(idOrKey) {
-  return OBJECT_ID_REGEX.test(idOrKey) ? { _id: idOrKey } : { key: idOrKey.toUpperCase() };
-}
-
-/** Loads a live (not soft-deleted) incident document or throws 404. */
-export async function findLiveIncident(idOrKey) {
-  const doc = await Incident.findOne({ ...idFilter(idOrKey), deletedAt: null });
-  if (!doc) throw ApiError.notFound('Incident');
-  return doc;
-}
+export { findLiveIncident };
 
 async function assertAssignable(assigneeId) {
   if (!assigneeId) return;
@@ -30,35 +18,66 @@ async function assertAssignable(assigneeId) {
   }
 }
 
+const memberRef = (m) => (m ? { id: String(m._id), name: m.name } : null);
+
+/** Plain snapshot of the fields the activity log tracks. Expects a populated document. */
+function snapshot(doc) {
+  return {
+    title: doc.title,
+    description: doc.description,
+    severity: doc.severity,
+    status: doc.status,
+    assignee: memberRef(doc.assignee),
+    service: doc.service,
+    tags: [...(doc.tags ?? [])],
+  };
+}
+
 export async function createIncident(data, actor) {
   await assertAssignable(data.assignee);
   const key = formatIncidentKey(await Counter.next('incident'));
   const doc = await Incident.create({ ...data, key, reporter: actor._id });
-  return doc.populate(POPULATE);
+  await doc.populate(INCIDENT_POPULATE);
+
+  const entries = [{ type: 'created' }];
+  if (doc.assignee) {
+    entries.push({
+      type: 'assigned',
+      changes: [{ field: 'assignee', from: null, to: memberRef(doc.assignee) }],
+    });
+  }
+  await logActivities(doc._id, actor, entries);
+  return doc;
 }
 
 export async function getIncident(idOrKey) {
   const doc = await findLiveIncident(idOrKey);
-  return doc.populate(POPULATE);
+  return doc.populate(INCIDENT_POPULATE);
 }
 
 /**
  * Applies a partial update with doc.set() + doc.save() so the model's derived-field hook
- * (severityRank, resolvedAt) always runs. Returns the document before and after the change.
+ * (severityRank, resolvedAt) always runs, then logs one activity entry per kind of change.
  */
-export async function updateIncident(idOrKey, changes) {
+export async function updateIncident(idOrKey, changes, actor) {
   const doc = await findLiveIncident(idOrKey);
   if ('assignee' in changes) await assertAssignable(changes.assignee);
-  const before = doc.toObject();
+  await doc.populate(INCIDENT_POPULATE);
+  const before = snapshot(doc);
+
   doc.set(changes);
   await doc.save();
-  return { before, incident: await doc.populate(POPULATE) };
+  await doc.populate(INCIDENT_POPULATE);
+
+  await logActivities(doc._id, actor, diffIncident(before, snapshot(doc)));
+  return doc;
 }
 
-export async function deleteIncident(idOrKey) {
+export async function deleteIncident(idOrKey, actor) {
   const doc = await findLiveIncident(idOrKey);
   doc.deletedAt = new Date();
   await doc.save();
+  await logActivity(doc._id, actor, 'deleted');
   return doc;
 }
 
@@ -69,7 +88,7 @@ export async function listIncidents({ page, limit }) {
       .sort({ createdAt: -1, _id: -1 })
       .skip((page - 1) * limit)
       .limit(limit)
-      .populate(POPULATE),
+      .populate(INCIDENT_POPULATE),
     Incident.countDocuments(filter),
   ]);
   return { items, meta: { page, limit, total, totalPages: Math.ceil(total / limit) } };

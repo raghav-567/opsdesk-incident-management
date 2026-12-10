@@ -7,9 +7,12 @@ import {
 } from '@opsdesk/shared';
 import { requireActor } from '../../middleware/actor.js';
 import { validate } from '../../middleware/validate.js';
+import { activityRouter } from '../activity/activity.routes.js';
 import * as controller from './incident.controller.js';
 
 export const incidentRouter = Router();
+
+incidentRouter.use('/:id/activity', activityRouter);
 
 const byId = { params: incidentIdParamSchema };
 

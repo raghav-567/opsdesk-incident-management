@@ -15,11 +15,15 @@ export async function get(req, res) {
 }
 
 export async function update(req, res) {
-  const { incident } = await incidentService.updateIncident(req.valid.params.id, req.valid.body);
+  const incident = await incidentService.updateIncident(
+    req.valid.params.id,
+    req.valid.body,
+    req.actor,
+  );
   res.json({ data: incident });
 }
 
 export async function remove(req, res) {
-  await incidentService.deleteIncident(req.valid.params.id);
+  await incidentService.deleteIncident(req.valid.params.id, req.actor);
   res.status(204).end();
 }
