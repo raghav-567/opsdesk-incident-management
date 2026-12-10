@@ -1,0 +1,30 @@
+{
+  "name": "@opsdesk/server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "OpsDesk REST API (Express 5 + Mongoose)",
+  "type": "module",
+  "main": "./src/server.js",
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "seed": "node src/seed/seed.js",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@opsdesk/shared": "*",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^5.1.0",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.0.0",
+    "mongoose": "^8.9.5",
+    "morgan": "^1.10.0",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "mongodb-memory-server": "^10.1.3",
+    "supertest": "^7.0.0",
+    "vitest": "^3.0.5"
+  }
+}
