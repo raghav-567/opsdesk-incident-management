@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
-import { createMember, insertIncident } from './helpers/fixtures.js';
+import { backdate, createMember, insertIncident } from './helpers/fixtures.js';
 import { useTestDb } from './helpers/db.js';
 
 useTestDb();
@@ -31,8 +31,7 @@ beforeEach(async () => {
   ];
   for (const [i, row] of rows.entries()) {
     const inc = await insertIncident(ana, row);
-    inc.set({ createdAt: new Date(t0 + i * 60_000) });
-    await inc.save({ timestamps: false });
+    await backdate(inc, { createdAt: new Date(t0 + i * 60_000) });
   }
 });
 

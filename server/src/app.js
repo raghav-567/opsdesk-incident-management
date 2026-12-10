@@ -7,6 +7,7 @@ import { notFound } from './middleware/notFound.js';
 import { writeRateLimit } from './middleware/rateLimit.js';
 import { healthRouter } from './modules/health/health.routes.js';
 import { incidentRouter } from './modules/incidents/incident.routes.js';
+import { statsRouter } from './modules/stats/stats.routes.js';
 import { teamRouter } from './modules/team/team.routes.js';
 
 /**
@@ -30,6 +31,7 @@ export function createApp({
   v1.use('/health', healthRouter);
   v1.use('/team-members', teamRouter);
   v1.use('/incidents', incidentRouter);
+  v1.use('/stats', statsRouter);
   app.use('/api/v1', v1);
 
   app.use(notFound);

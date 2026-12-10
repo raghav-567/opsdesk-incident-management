@@ -12,6 +12,14 @@ export function createMember(overrides = {}) {
   });
 }
 
+/**
+ * Overwrites timestamp fields on an incident. Mongoose makes `createdAt` immutable, so
+ * doc.set({ createdAt }) is silently ignored; this writes through the raw collection instead.
+ */
+export async function backdate(incident, fields) {
+  await Incident.collection.updateOne({ _id: incident._id }, { $set: fields });
+}
+
 /** Inserts an incident directly through the model (bypassing the service and activity log). */
 export async function insertIncident(reporter, overrides = {}) {
   const seq = await Counter.next('incident');
