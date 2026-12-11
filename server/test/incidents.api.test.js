@@ -1,7 +1,8 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, it } from 'node:test';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
 import { Incident } from '../src/models/index.js';
+import { assert, assertLacks, assertMatch } from './helpers/assert.js';
 import { createMember } from './helpers/fixtures.js';
 import { useTestDb } from './helpers/db.js';
 
@@ -25,8 +26,8 @@ const createIncident = (body = {}) =>
 describe('POST /incidents', () => {
   it('creates an incident with a key, defaults and populated people', async () => {
     const res = await createIncident({ assignee: String(engineer._id), tags: ['API'] });
-    expect(res.status).toBe(201);
-    expect(res.body.data).toMatchObject({
+    assert.equal(res.status, 201);
+    assertMatch(res.body.data, {
       key: 'INC-0001',
       title: 'API latency spike',
       severity: 'High',
@@ -41,27 +42,27 @@ describe('POST /incidents', () => {
 
   it('does not expose member emails on populated people', async () => {
     const res = await createIncident({ assignee: String(engineer._id) });
-    expect(res.body.data.reporter).not.toHaveProperty('email');
-    expect(res.body.data.assignee).not.toHaveProperty('email');
+    assertLacks(res.body.data.reporter, 'email');
+    assertLacks(res.body.data.assignee, 'email');
   });
 
   it('numbers incidents sequentially', async () => {
     await createIncident();
     const res = await createIncident();
-    expect(res.body.data.key).toBe('INC-0002');
+    assert.equal(res.body.data.key, 'INC-0002');
   });
 
   it('requires an acting user', async () => {
     const res = await request(app).post(API).send({ title: 'No actor', severity: 'Low' });
-    expect(res.status).toBe(400);
-    expect(res.body.error.code).toBe('ACTOR_REQUIRED');
+    assert.equal(res.status, 400);
+    assert.equal(res.body.error.code, 'ACTOR_REQUIRED');
   });
 
   it('returns 400 with field errors for invalid input', async () => {
     const res = await createIncident({ title: 'x', severity: 'Urgent', status: 'Closed' });
-    expect(res.status).toBe(400);
-    expect(res.body.error.code).toBe('VALIDATION_ERROR');
-    expect(Object.keys(res.body.error.details.fieldErrors).sort()).toEqual([
+    assert.equal(res.status, 400);
+    assert.equal(res.body.error.code, 'VALIDATION_ERROR');
+    assert.deepEqual(Object.keys(res.body.error.details.fieldErrors).sort(), [
       'severity',
       'status',
       'title',
@@ -70,13 +71,13 @@ describe('POST /incidents', () => {
 
   it('rejects an assignee who is not an active member', async () => {
     const res = await createIncident({ assignee: MISSING_ID });
-    expect(res.status).toBe(400);
-    expect(res.body.error.details.fieldErrors.assignee).toBeDefined();
+    assert.equal(res.status, 400);
+    assert.ok(res.body.error.details.fieldErrors.assignee);
   });
 
   it('rejects attempts to set server-owned fields', async () => {
     const res = await createIncident({ key: 'INC-9999' });
-    expect(res.status).toBe(400);
+    assert.equal(res.status, 400);
   });
 });
 
@@ -85,18 +86,18 @@ describe('GET /incidents/:id', () => {
     const { body } = await createIncident();
     const byId = await request(app).get(`${API}/${body.data.id}`);
     const byKey = await request(app).get(`${API}/inc-0001`);
-    expect(byId.status).toBe(200);
-    expect(byKey.status).toBe(200);
-    expect(byKey.body.data.id).toBe(body.data.id);
+    assert.equal(byId.status, 200);
+    assert.equal(byKey.status, 200);
+    assert.equal(byKey.body.data.id, body.data.id);
   });
 
   it('returns 404 for a missing incident and 400 for a malformed id', async () => {
     const missing = await request(app).get(`${API}/${MISSING_ID}`);
-    expect(missing.status).toBe(404);
-    expect(missing.body.error.code).toBe('NOT_FOUND');
+    assert.equal(missing.status, 404);
+    assert.equal(missing.body.error.code, 'NOT_FOUND');
     const bad = await request(app).get(`${API}/not-an-id`);
-    expect(bad.status).toBe(400);
-    expect(bad.body.error.code).toBe('INVALID_ID');
+    assert.equal(bad.status, 400);
+    assert.equal(bad.body.error.code, 'INVALID_ID');
   });
 });
 
@@ -108,41 +109,41 @@ describe('PATCH /incidents/:id', () => {
       status: 'Resolved',
       assignee: String(engineer._id),
     });
-    expect(res.status).toBe(200);
-    expect(res.body.data).toMatchObject({
+    assert.equal(res.status, 200);
+    assertMatch(res.body.data, {
       severity: 'Critical',
       severityRank: 1,
       status: 'Resolved',
       assignee: { name: 'Engineer' },
     });
-    expect(res.body.data.resolvedAt).toEqual(expect.any(String));
+    assert.equal(typeof res.body.data.resolvedAt, 'string');
   });
 
   it('reopens a resolved incident and clears resolvedAt', async () => {
     const { body } = await createIncident({ status: 'Resolved' });
     const res = await as(request(app).patch(`${API}/${body.data.id}`)).send({ status: 'Open' });
-    expect(res.body.data).toMatchObject({ status: 'Open', resolvedAt: null });
+    assertMatch(res.body.data, { status: 'Open', resolvedAt: null });
   });
 
   it('unassigns with null', async () => {
     const { body } = await createIncident({ assignee: String(engineer._id) });
     const res = await as(request(app).patch(`${API}/${body.data.id}`)).send({ assignee: null });
-    expect(res.body.data.assignee).toBeNull();
+    assert.equal(res.body.data.assignee, null);
   });
 
   it('rejects an empty update and unknown fields', async () => {
     const { body } = await createIncident();
     const empty = await as(request(app).patch(`${API}/${body.data.id}`)).send({});
-    expect(empty.status).toBe(400);
+    assert.equal(empty.status, 400);
     const unknown = await as(request(app).patch(`${API}/${body.data.id}`)).send({
       deletedAt: null,
     });
-    expect(unknown.status).toBe(400);
+    assert.equal(unknown.status, 400);
   });
 
   it('returns 404 for a missing incident', async () => {
     const res = await as(request(app).patch(`${API}/${MISSING_ID}`)).send({ title: 'Hello' });
-    expect(res.status).toBe(404);
+    assert.equal(res.status, 404);
   });
 });
 
@@ -150,25 +151,25 @@ describe('DELETE /incidents/:id', () => {
   it('soft-deletes: 204, then hidden from get and list, but kept in the database', async () => {
     const { body } = await createIncident();
     const del = await as(request(app).delete(`${API}/${body.data.id}`));
-    expect(del.status).toBe(204);
+    assert.equal(del.status, 204);
 
-    expect((await request(app).get(`${API}/${body.data.id}`)).status).toBe(404);
+    assert.equal((await request(app).get(`${API}/${body.data.id}`)).status, 404);
     const list = await request(app).get(API);
-    expect(list.body.meta.total).toBe(0);
+    assert.equal(list.body.meta.total, 0);
 
     const stored = await Incident.findById(body.data.id);
-    expect(stored.deletedAt).toBeInstanceOf(Date);
+    assert.ok(stored.deletedAt instanceof Date);
   });
 
   it('returns 404 when deleting twice', async () => {
     const { body } = await createIncident();
     await as(request(app).delete(`${API}/${body.data.id}`));
-    expect((await as(request(app).delete(`${API}/${body.data.id}`))).status).toBe(404);
+    assert.equal((await as(request(app).delete(`${API}/${body.data.id}`))).status, 404);
   });
 
   it('requires an acting user', async () => {
     const { body } = await createIncident();
-    expect((await request(app).delete(`${API}/${body.data.id}`)).status).toBe(400);
+    assert.equal((await request(app).delete(`${API}/${body.data.id}`)).status, 400);
   });
 });
 
@@ -176,8 +177,8 @@ describe('GET /incidents', () => {
   it('lists newest first with pagination meta', async () => {
     for (let i = 0; i < 3; i += 1) await createIncident({ title: `Incident number ${i}` });
     const res = await request(app).get(`${API}?limit=2`);
-    expect(res.status).toBe(200);
-    expect(res.body.data.map((i) => i.key)).toEqual(['INC-0003', 'INC-0002']);
-    expect(res.body.meta).toEqual({ page: 1, limit: 2, total: 3, totalPages: 2 });
+    assert.equal(res.status, 200);
+    assert.deepEqual(res.body.data.map((i) => i.key), ['INC-0003', 'INC-0002']);
+    assert.deepEqual(res.body.meta, { page: 1, limit: 2, total: 3, totalPages: 2 });
   });
 });

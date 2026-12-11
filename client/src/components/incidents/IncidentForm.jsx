@@ -1,4 +1,5 @@
 import { useForm } from 'react-hook-form';
+import { Save } from 'lucide-react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { SEVERITIES, STATUSES } from '@opsdesk/shared';
 import { useTeamMembers } from '../../hooks/useTeamMembers.js';
@@ -15,6 +16,7 @@ export function IncidentForm({
   onSubmit,
   onCancel,
   submitLabel = 'Save',
+  submitIcon = Save,
 }) {
   const { data: members = [] } = useTeamMembers();
   const {
@@ -42,7 +44,7 @@ export function IncidentForm({
   return (
     <form onSubmit={submit} noValidate className="space-y-4">
       {errors.root && (
-        <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
+        <p role="alert" className="rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-200">
           {errors.root.message}
         </p>
       )}
@@ -102,7 +104,7 @@ export function IncidentForm({
             Cancel
           </Button>
         )}
-        <Button type="submit" loading={isSubmitting}>
+        <Button type="submit" icon={submitIcon} loading={isSubmitting}>
           {submitLabel}
         </Button>
       </div>

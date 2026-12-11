@@ -1,10 +1,11 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
+import { AlertOctagon, CheckCircle2, Info, X } from 'lucide-react';
 import { ToastContext } from './toastContext.js';
 
 const TONES = {
-  success: 'border-emerald-200 bg-emerald-50 text-emerald-900',
-  error: 'border-red-200 bg-red-50 text-red-900',
-  info: 'border-slate-200 bg-white text-slate-900',
+  success: { cls: 'border-emerald-500/30 text-emerald-100', icon: CheckCircle2, iconCls: 'text-emerald-300' },
+  error: { cls: 'border-red-500/40 text-red-100', icon: AlertOctagon, iconCls: 'text-red-300' },
+  info: { cls: 'border-line-strong text-fg', icon: Info, iconCls: 'text-accent' },
 };
 
 /** Renders transient notifications in the bottom-right corner; each lasts `duration` ms. */
@@ -41,23 +42,28 @@ export function ToastProvider({ children, duration = 4000 }) {
         aria-live="polite"
         className="pointer-events-none fixed right-4 bottom-4 z-50 flex w-80 flex-col gap-2"
       >
-        {toasts.map((t) => (
-          <div
-            key={t.id}
-            role={t.tone === 'error' ? 'alert' : 'status'}
-            className={`pointer-events-auto flex items-start justify-between gap-3 rounded-md border px-4 py-3 text-sm shadow-sm ${TONES[t.tone]}`}
-          >
-            <span>{t.message}</span>
-            <button
-              type="button"
-              onClick={() => dismiss(t.id)}
-              aria-label="Dismiss notification"
-              className="text-current opacity-60 hover:opacity-100"
+        {toasts.map((t) => {
+          const tone = TONES[t.tone] ?? TONES.info;
+          const Icon = tone.icon;
+          return (
+            <div
+              key={t.id}
+              role={t.tone === 'error' ? 'alert' : 'status'}
+              className={`pointer-events-auto flex items-start gap-3 rounded-lg border bg-panel px-4 py-3 text-sm shadow-xl shadow-black/40 ${tone.cls}`}
             >
-              ×
-            </button>
-          </div>
-        ))}
+              <Icon aria-hidden="true" className={`mt-0.5 size-4 shrink-0 ${tone.iconCls}`} />
+              <span className="min-w-0 flex-1">{t.message}</span>
+              <button
+                type="button"
+                onClick={() => dismiss(t.id)}
+                aria-label="Dismiss notification"
+                className="rounded text-current opacity-60 hover:opacity-100"
+              >
+                <X aria-hidden="true" className="size-4" />
+              </button>
+            </div>
+          );
+        })}
       </div>
     </ToastContext.Provider>
   );

@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, it } from 'node:test';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
+import { assert, assertHas, assertLacks, assertMatch } from './helpers/assert.js';
 import { createMember } from './helpers/fixtures.js';
 import { useTestDb } from './helpers/db.js';
 
@@ -14,18 +15,18 @@ describe('team members API', () => {
     await createMember({ name: 'Gone', isActive: false });
 
     const res = await request(app).get('/api/v1/team-members');
-    expect(res.status).toBe(200);
-    expect(res.body.data.map((m) => m.name)).toEqual(['Amy', 'Zed']);
-    expect(res.body.data[0]).toHaveProperty('id');
-    expect(res.body.data[0]).not.toHaveProperty('_id');
+    assert.equal(res.status, 200);
+    assert.deepEqual(res.body.data.map((m) => m.name), ['Amy', 'Zed']);
+    assertHas(res.body.data[0], 'id');
+    assertLacks(res.body.data[0], '_id');
   });
 
   it('creates a member with a normalised email and default role', async () => {
     const res = await request(app)
       .post('/api/v1/team-members')
       .send({ name: 'Linus', email: 'Linus@Ops.IO' });
-    expect(res.status).toBe(201);
-    expect(res.body.data).toMatchObject({ name: 'Linus', email: 'linus@ops.io', role: 'engineer' });
+    assert.equal(res.status, 201);
+    assertMatch(res.body.data, { name: 'Linus', email: 'linus@ops.io', role: 'engineer' });
   });
 
   it('returns 409 CONFLICT for a duplicate email', async () => {
@@ -33,13 +34,13 @@ describe('team members API', () => {
     const res = await request(app)
       .post('/api/v1/team-members')
       .send({ name: 'Dup', email: 'DUP@ops.io' });
-    expect(res.status).toBe(409);
-    expect(res.body.error).toMatchObject({ code: 'CONFLICT', details: { fields: ['email'] } });
+    assert.equal(res.status, 409);
+    assertMatch(res.body.error, { code: 'CONFLICT', details: { fields: ['email'] } });
   });
 
   it('returns 400 for an invalid member', async () => {
     const res = await request(app).post('/api/v1/team-members').send({ name: 'A', email: 'x' });
-    expect(res.status).toBe(400);
-    expect(Object.keys(res.body.error.details.fieldErrors).sort()).toEqual(['email', 'name']);
+    assert.equal(res.status, 400);
+    assert.deepEqual(Object.keys(res.body.error.details.fieldErrors).sort(), ['email', 'name']);
   });
 });

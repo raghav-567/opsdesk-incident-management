@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
+import { Search, X } from 'lucide-react';
 import { SEVERITIES, STATUSES } from '@opsdesk/shared';
 import { useDebounce } from '../../hooks/useDebounce.js';
 import { useTeamMembers } from '../../hooks/useTeamMembers.js';
 import { Button } from '../ui/Button.jsx';
-import { Input, Select } from '../ui/Field.jsx';
+import { Select } from '../ui/Field.jsx';
+import { BADGE_ICON } from './Badges.jsx';
 
 const SORT_OPTIONS = [
   { value: 'createdAt', label: 'Created' },
@@ -17,23 +19,25 @@ function ChipGroup({ label, values, selected, onChange }) {
   const toggle = (v) =>
     onChange(selected.includes(v) ? selected.filter((s) => s !== v) : [...selected, v]);
   return (
-    <fieldset>
-      <legend className="mb-1 text-xs font-medium text-slate-500">{label}</legend>
+    <fieldset className="min-w-0">
+      <legend className="mb-1.5 text-xs font-medium tracking-wide text-muted">{label}</legend>
       <div className="flex flex-wrap gap-1.5">
         {values.map((v) => {
           const on = selected.includes(v);
+          const Icon = BADGE_ICON[v];
           return (
             <button
               key={v}
               type="button"
               aria-pressed={on}
               onClick={() => toggle(v)}
-              className={`rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${
+              className={`inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium ring-1 ring-inset transition-colors ${
                 on
-                  ? 'bg-indigo-600 text-white ring-indigo-600'
-                  : 'bg-white text-slate-600 ring-slate-300 hover:bg-slate-50'
+                  ? 'bg-accent/15 text-accent ring-accent/50'
+                  : 'bg-raised text-muted ring-line-strong hover:text-fg'
               }`}
             >
+              {Icon && <Icon aria-hidden="true" className="size-3.5" />}
               {v}
             </button>
           );
@@ -59,16 +63,28 @@ export function IncidentFilters({ filters, setFilters, clearFilters, isFiltered 
   }, [debounced]);
 
   return (
-    <section aria-label="Filters" className="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
-      <div className="grid gap-3 md:grid-cols-[1fr_auto_auto_auto]">
-        <Input
-          label="Search"
-          type="search"
-          placeholder="Title, description or INC-key"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          maxLength={100}
-        />
+    <section aria-label="Filters" className="space-y-4 rounded-lg border border-line bg-panel p-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_12rem_10rem_11rem]">
+        <div className="sm:col-span-2 lg:col-span-1">
+          <label htmlFor="incident-search" className="mb-1.5 block text-xs font-medium tracking-wide text-muted">
+            Search
+          </label>
+          <div className="relative">
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-subtle"
+            />
+            <input
+              id="incident-search"
+              type="search"
+              placeholder="Title, description or INC-key"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              maxLength={100}
+              className="block h-9 w-full rounded-md border-0 bg-raised pr-3 pl-8 text-sm text-fg ring-1 ring-line-strong ring-inset placeholder:text-subtle focus:ring-2 focus:ring-accent focus:outline-none"
+            />
+          </div>
+        </div>
         <Select
           label="Assignee"
           value={filters.assignee}
@@ -95,7 +111,7 @@ export function IncidentFilters({ filters, setFilters, clearFilters, isFiltered 
           ]}
         />
       </div>
-      <div className="flex flex-wrap items-end gap-6">
+      <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
         <ChipGroup
           label="Status"
           values={STATUSES}
@@ -109,7 +125,7 @@ export function IncidentFilters({ filters, setFilters, clearFilters, isFiltered 
           onChange={(severity) => setFilters({ severity })}
         />
         {isFiltered && (
-          <Button variant="ghost" size="sm" onClick={clearFilters} className="ml-auto">
+          <Button variant="ghost" size="sm" icon={X} onClick={clearFilters} className="ml-auto">
             Clear filters
           </Button>
         )}

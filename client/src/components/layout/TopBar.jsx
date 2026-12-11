@@ -1,32 +1,30 @@
-import { NavLink } from 'react-router-dom';
+import { Menu } from 'lucide-react';
 import { ActingAsSelect } from './ActingAsSelect.jsx';
-import { NAV_ITEMS } from './navItems.js';
+import { Brand } from './Sidebar.jsx';
 
-export function TopBar() {
+export function TopBar({ onOpenNav }) {
   return (
-    <header className="border-b border-slate-200 bg-white">
-      <div className="flex h-14 items-center justify-between gap-4 px-6">
-        <span className="font-semibold md:hidden">OpsDesk</span>
-        <span className="hidden text-sm text-slate-500 md:block">DevOps incident management</span>
-        <ActingAsSelect />
-      </div>
-      {/* Small screens: the sidebar is hidden, so the main nav moves here. */}
-      <nav aria-label="Main (mobile)" className="flex gap-1 overflow-x-auto px-4 pb-2 md:hidden">
-        {NAV_ITEMS.map((item) => (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            end={item.end}
-            className={({ isActive }) =>
-              `rounded-md px-3 py-1.5 text-sm whitespace-nowrap ${
-                isActive ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'
-              }`
-            }
+    <header className="sticky top-0 z-30 border-b border-line bg-canvas/85 backdrop-blur">
+      <div className="flex h-14 items-center justify-between gap-3 px-4 sm:px-6">
+        <div className="flex items-center gap-2 md:hidden">
+          <button
+            type="button"
+            onClick={onOpenNav}
+            aria-label="Open navigation"
+            className="-ml-1.5 rounded-md p-1.5 text-muted hover:bg-raised hover:text-fg"
           >
-            {item.label}
-          </NavLink>
-        ))}
-      </nav>
+            <Menu aria-hidden="true" className="size-5" />
+          </button>
+          <Brand />
+        </div>
+        <p className="hidden items-center gap-2 text-xs text-subtle md:flex">
+          <span aria-hidden="true" className="size-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px] shadow-emerald-400/60" />
+          DevOps incident management
+        </p>
+        <div className="hidden sm:block">
+          <ActingAsSelect />
+        </div>
+      </div>
     </header>
   );
 }

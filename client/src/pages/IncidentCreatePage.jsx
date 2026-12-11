@@ -1,6 +1,8 @@
 import { useNavigate } from 'react-router-dom';
+import { Siren } from 'lucide-react';
 import { IncidentForm } from '../components/incidents/IncidentForm.jsx';
 import { toPayload } from '../components/incidents/incidentFormSchema.js';
+import { PageHeader } from '../components/layout/PageHeader.jsx';
 import { useToast } from '../components/ui/toast/useToast.js';
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
 import { useCreateIncident } from '../hooks/useIncidentMutations.js';
@@ -19,17 +21,16 @@ export function IncidentCreatePage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-5">
-      <div>
-        <h1 className="text-2xl font-semibold">Report incident</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          It will be logged as reported by the team member you are acting as.
-        </p>
-      </div>
-      <div className="rounded-lg border border-slate-200 bg-white p-5">
+      <PageHeader
+        title="Report incident"
+        description="It will be logged as reported by the team member you are acting as."
+      />
+      <div className="rounded-lg border border-line bg-panel p-5 sm:p-6">
         <IncidentForm
           onSubmit={onSubmit}
           onCancel={() => navigate('/incidents')}
           submitLabel="Report incident"
+          submitIcon={Siren}
         />
       </div>
     </div>

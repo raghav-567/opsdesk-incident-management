@@ -1,3 +1,4 @@
+import { SlidersHorizontal } from 'lucide-react';
 import { SEVERITIES, STATUSES } from '@opsdesk/shared';
 import { useUpdateIncident } from '../../hooks/useIncidentMutations.js';
 import { useTeamMembers } from '../../hooks/useTeamMembers.js';
@@ -23,29 +24,35 @@ export function IncidentControls({ incident }) {
   const busy = optimistic.isPending || plain.isPending;
 
   return (
-    <section aria-label="Triage" className="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
-      <Select
-        label="Status"
-        value={incident.status}
-        options={STATUSES}
-        disabled={busy}
-        onChange={(e) => change(optimistic, { status: e.target.value }, 'Status')}
-      />
-      <Select
-        label="Severity"
-        value={incident.severity}
-        options={SEVERITIES}
-        disabled={busy}
-        onChange={(e) => change(optimistic, { severity: e.target.value }, 'Severity')}
-      />
-      <Select
-        label="Assignee"
-        value={incident.assignee?.id ?? ''}
-        placeholder="Unassigned"
-        options={members.map((m) => ({ value: m.id, label: m.name }))}
-        disabled={busy}
-        onChange={(e) => change(plain, { assignee: e.target.value || null }, 'Assignee')}
-      />
+    <section aria-labelledby="triage-heading" aria-busy={busy || undefined} className="rounded-lg border border-line bg-panel p-4">
+      <h2 id="triage-heading" className="mb-3 flex items-center gap-2 text-sm font-semibold text-fg">
+        <SlidersHorizontal aria-hidden="true" className="size-4 text-accent" />
+        Triage
+      </h2>
+      <div className="space-y-3">
+        <Select
+          label="Status"
+          value={incident.status}
+          options={STATUSES}
+          disabled={busy}
+          onChange={(e) => change(optimistic, { status: e.target.value }, 'Status')}
+        />
+        <Select
+          label="Severity"
+          value={incident.severity}
+          options={SEVERITIES}
+          disabled={busy}
+          onChange={(e) => change(optimistic, { severity: e.target.value }, 'Severity')}
+        />
+        <Select
+          label="Assignee"
+          value={incident.assignee?.id ?? ''}
+          placeholder="Unassigned"
+          options={members.map((m) => ({ value: m.id, label: m.name }))}
+          disabled={busy}
+          onChange={(e) => change(plain, { assignee: e.target.value || null }, 'Assignee')}
+        />
+      </div>
     </section>
   );
 }

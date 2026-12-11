@@ -35,12 +35,12 @@ describe('IncidentListPage', () => {
     });
     renderWithProviders({ path: '/incidents' });
 
-    const link = await screen.findByRole('link', { name: 'DB failover' });
+    const link = within(await screen.findByRole('table')).getByRole('link', { name: 'DB failover' });
     expect(link.getAttribute('href')).toMatch(/^\/incidents\/INC-\d{4}$/);
     const row = link.closest('tr');
     expect(within(row).getByText('Critical')).toBeInTheDocument();
     expect(within(row).getByText('Ben Okafor')).toBeInTheDocument();
-    const otherRow = screen.getByRole('link', { name: 'Slow search' }).closest('tr');
+    const otherRow = within(screen.getByRole('table')).getByRole('link', { name: 'Slow search' }).closest('tr');
     expect(within(otherRow).getByText('Unassigned')).toBeInTheDocument();
     expect(screen.getByText(/2 incidents · page 1 of 1/)).toBeInTheDocument();
   });
@@ -90,10 +90,10 @@ describe('IncidentListPage', () => {
         }),
     });
     const { router } = renderWithProviders({ path: '/incidents' });
-    await screen.findByRole('link', { name: 'Page 1' });
+    within(await screen.findByRole('table')).getByRole('link', { name: 'Page 1' });
 
     await userEvent.click(screen.getByRole('button', { name: 'Next' }));
-    await screen.findByRole('link', { name: 'Page 2' });
+    await waitFor(() => within(screen.getByRole('table')).getByRole('link', { name: 'Page 2' }));
     expect(router.state.location.search).toBe('?page=2');
     expect(lastListQuery(api).page).toBe('2');
   });
@@ -119,6 +119,35 @@ describe('IncidentListPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Database offline');
     fail = false;
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    expect(await screen.findByRole('link', { name: 'Back again' })).toBeInTheDocument();
+    expect(within(await screen.findByRole('table')).getByRole('link', { name: 'Back again' })).toBeInTheDocument();
+  });
+
+  it('renders the same incidents as cards for small screens', async () => {
+    mockApi({
+      'GET /incidents': listResponse([
+        makeIncident({ title: 'DB failover', severity: 'Critical', assignee: MEMBERS[1] }),
+      ]),
+    });
+    renderWithProviders({ path: '/incidents' });
+    const cards = await screen.findByRole('list', { name: 'Incidents' });
+    const link = within(cards).getByRole('link', { name: 'DB failover' });
+    expect(link.getAttribute('href')).toMatch(/^\/incidents\/INC-\d{4}$/);
+    const card = link.closest('li');
+    expect(within(card).getByText('Critical')).toBeInTheDocument();
+    expect(within(card).getByText('Ben Okafor')).toBeInTheDocument();
+  });
+
+  it('explains a 503 DATABASE_UNAVAILABLE instead of showing a generic error', async () => {
+    mockApi({
+      'GET /incidents': {
+        status: 503,
+        body: { error: { code: 'DATABASE_UNAVAILABLE', message: 'The database is unavailable.' } },
+      },
+    });
+    renderWithProviders({ path: '/incidents' });
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Database unavailable');
+    expect(alert).toHaveTextContent(/retried/);
+    expect(within(alert).getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
 });

@@ -1,7 +1,9 @@
 import { forwardRef, useId } from 'react';
 
-const CONTROL =
-  'block w-full rounded-md border-0 bg-white px-3 py-2 text-sm text-slate-900 ring-1 ring-inset placeholder:text-slate-400 focus:ring-2 focus:ring-inset focus:ring-indigo-600 disabled:bg-slate-50';
+const CONTROL_BASE =
+  'block w-full rounded-md border-0 bg-raised px-3 text-sm text-fg ring-1 ring-inset placeholder:text-subtle focus:ring-2 focus:ring-inset focus:ring-accent focus:outline-none disabled:cursor-not-allowed disabled:opacity-60';
+const CONTROL = `${CONTROL_BASE} h-9`;
+const TEXTAREA = `${CONTROL_BASE} py-2`;
 
 /** Label + control + hint/error, wired with htmlFor and aria-describedby. */
 function Field({ label, error, hint, id, className = '', children }) {
@@ -9,17 +11,17 @@ function Field({ label, error, hint, id, className = '', children }) {
   return (
     <div className={className}>
       {label && (
-        <label htmlFor={id} className="mb-1 block text-sm font-medium text-slate-700">
+        <label htmlFor={id} className="mb-1.5 block text-xs font-medium tracking-wide text-muted">
           {label}
         </label>
       )}
-      {children({ describedBy, ring: error ? 'ring-red-400' : 'ring-slate-300' })}
+      {children({ describedBy, ring: error ? 'ring-red-400/70' : 'ring-line-strong' })}
       {error ? (
-        <p id={`${id}-error`} className="mt-1 text-xs text-red-600">
+        <p id={`${id}-error`} className="mt-1 text-xs text-red-300">
           {error}
         </p>
       ) : hint ? (
-        <p id={`${id}-hint`} className="mt-1 text-xs text-slate-500">
+        <p id={`${id}-hint`} className="mt-1 text-xs text-subtle">
           {hint}
         </p>
       ) : null}
@@ -64,7 +66,7 @@ export const Textarea = forwardRef(function Textarea(
           rows={rows}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
-          className={`${CONTROL} ${ring}`}
+          className={`${TEXTAREA} ${ring}`}
           {...props}
         />
       )}

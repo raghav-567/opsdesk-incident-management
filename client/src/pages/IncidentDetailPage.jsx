@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { FileText, Trash2 } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ActivityTimeline } from '../components/incidents/ActivityTimeline.jsx';
 import { CommentsSection } from '../components/incidents/Comments.jsx';
@@ -55,17 +56,18 @@ export function IncidentDetailPage() {
       />
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
         <div className="space-y-6">
-          <section aria-labelledby="description-heading" className="rounded-lg border border-slate-200 bg-white p-5">
-            <h2 id="description-heading" className="mb-2 text-base font-semibold">
+          <section aria-labelledby="description-heading" className="rounded-lg border border-line bg-panel p-5">
+            <h2 id="description-heading" className="mb-2 flex items-center gap-2 text-sm font-semibold text-fg">
+              <FileText aria-hidden="true" className="size-4 text-accent" />
               Description
             </h2>
             {data.description ? (
-              <p className="text-sm whitespace-pre-wrap text-slate-700">{data.description}</p>
+              <p className="text-sm break-words whitespace-pre-wrap text-muted">{data.description}</p>
             ) : (
-              <p className="text-sm text-slate-400 italic">No description.</p>
+              <p className="text-sm text-subtle italic">No description.</p>
             )}
           </section>
-          <div className="rounded-lg border border-slate-200 bg-white p-5">
+          <div className="rounded-lg border border-line bg-panel p-5">
             <CommentsSection incidentKey={key} />
           </div>
         </div>
@@ -81,6 +83,7 @@ export function IncidentDetailPage() {
         title={`Delete ${data.key}?`}
         message="The incident will be hidden from lists and the dashboard. Its history is kept."
         confirmLabel="Delete incident"
+        confirmIcon={Trash2}
         danger
         loading={remove.isPending}
         onConfirm={confirmDelete}

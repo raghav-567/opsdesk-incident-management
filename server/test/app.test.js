@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, it } from 'node:test';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
 import { loadEnv } from '../src/config/env.js';
+import { assert, assertMatch } from './helpers/assert.js';
 import { useTestDb } from './helpers/db.js';
 
 useTestDb();
@@ -10,20 +11,20 @@ const app = createApp({ nodeEnv: 'test' });
 describe('app skeleton', () => {
   it('GET /api/v1/health reports ok and a connected DB', async () => {
     const res = await request(app).get('/api/v1/health');
-    expect(res.status).toBe(200);
-    expect(res.body.data).toMatchObject({ status: 'ok', db: 'connected' });
+    assert.equal(res.status, 200);
+    assertMatch(res.body.data, { status: 'ok', db: 'connected' });
   });
 
   it('sets security headers and hides x-powered-by', async () => {
     const res = await request(app).get('/api/v1/health');
-    expect(res.headers['x-content-type-options']).toBe('nosniff');
-    expect(res.headers['x-powered-by']).toBeUndefined();
+    assert.equal(res.headers['x-content-type-options'], 'nosniff');
+    assert.equal(res.headers['x-powered-by'], undefined);
   });
 
   it('returns the error envelope for an unknown route', async () => {
     const res = await request(app).get('/api/v1/nope');
-    expect(res.status).toBe(404);
-    expect(res.body).toEqual({
+    assert.equal(res.status, 404);
+    assert.deepEqual(res.body, {
       error: { code: 'NOT_FOUND', message: 'Route GET /api/v1/nope not found' },
     });
   });
@@ -33,22 +34,22 @@ describe('app skeleton', () => {
       .post('/api/v1/health')
       .set('Content-Type', 'application/json')
       .send('{"bad"');
-    expect(res.status).toBe(400);
-    expect(res.body.error.code).toBe('INVALID_JSON');
+    assert.equal(res.status, 400);
+    assert.equal(res.body.error.code, 'INVALID_JSON');
   });
 
   it('returns 413 for a body over 100kb', async () => {
     const res = await request(app)
       .post('/api/v1/health')
       .send({ blob: 'x'.repeat(110 * 1024) });
-    expect(res.status).toBe(413);
-    expect(res.body.error.code).toBe('PAYLOAD_TOO_LARGE');
+    assert.equal(res.status, 413);
+    assert.equal(res.body.error.code, 'PAYLOAD_TOO_LARGE');
   });
 });
 
 describe('loadEnv', () => {
   it('applies defaults', () => {
-    expect(loadEnv({ MONGODB_URI: 'mongodb://localhost:27017/x' })).toEqual({
+    assert.deepEqual(loadEnv({ MONGODB_URI: 'mongodb://localhost:27017/x' }), {
       NODE_ENV: 'production',
       PORT: 4000,
       MONGODB_URI: 'mongodb://localhost:27017/x',
@@ -57,6 +58,6 @@ describe('loadEnv', () => {
   });
 
   it('fails fast with a readable message', () => {
-    expect(() => loadEnv({ PORT: 'abc' })).toThrow(/MONGODB_URI is required/);
+    assert.throws(() => loadEnv({ PORT: 'abc' }), /MONGODB_URI is required/);
   });
 });

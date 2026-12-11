@@ -4,8 +4,11 @@ import { connectDb, disconnectDb } from './db/connect.js';
 
 async function main() {
   const env = loadEnv();
-  await connectDb(env.MONGODB_URI);
+  const connection = await connectDb(env.MONGODB_URI);
   console.log(`MongoDB connected`);
+  // While disconnected, data routes answer 503 DATABASE_UNAVAILABLE; the driver reconnects itself.
+  connection.on('disconnected', () => console.warn('MongoDB disconnected'));
+  connection.on('reconnected', () => console.log('MongoDB reconnected'));
 
   const app = createApp({ clientOrigin: env.CLIENT_ORIGIN, nodeEnv: env.NODE_ENV });
   const server = app.listen(env.PORT, () => {

@@ -1,10 +1,30 @@
 import mongoose from 'mongoose';
 import { ZodError } from 'zod';
 import { ApiError } from '../utils/ApiError.js';
+import { databaseUnavailable } from './requireDb.js';
+
+const DB_UNAVAILABLE_ERRORS = new Set([
+  'MongoNetworkError',
+  'MongoNetworkTimeoutError',
+  'MongoServerSelectionError',
+  'MongooseServerSelectionError',
+  'MongoNotConnectedError',
+  'MongoTopologyClosedError',
+]);
+
+/** True for errors that mean "MongoDB cannot be reached", as opposed to a bad query. */
+export function isDbUnavailableError(err) {
+  if (!err) return false;
+  if (DB_UNAVAILABLE_ERRORS.has(err.name)) return true;
+  // Raised by Mongoose when a query runs while disconnected and bufferCommands is false.
+  return typeof err.message === 'string' && err.message.includes('bufferCommands = false');
+}
 
 /** Maps any thrown error to `{ error: { code, message, details? } }` with the right status. */
 function normalize(err) {
   if (err instanceof ApiError) return err;
+
+  if (isDbUnavailableError(err)) return databaseUnavailable();
 
   if (err instanceof ZodError) return ApiError.validation(err.flatten());
 

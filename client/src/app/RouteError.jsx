@@ -1,4 +1,6 @@
 import { Link, isRouteErrorResponse, useRouteError } from 'react-router-dom';
+import { AlertOctagon, RotateCw } from 'lucide-react';
+import { buttonClasses } from '../components/ui/buttonStyles.js';
 
 /**
  * Route-level error boundary: shown when a page throws while rendering, instead of a blank
@@ -11,24 +13,24 @@ export function RouteError() {
     : (error?.message ?? 'Unknown error');
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 p-6">
-      <div role="alert" className="max-w-md rounded-lg border border-red-200 bg-white p-6 shadow-sm">
-        <h1 className="text-lg font-semibold text-slate-900">Something went wrong</h1>
-        <p className="mt-2 text-sm text-slate-600">
+    <div className="flex min-h-screen items-center justify-center bg-canvas p-6">
+      <div role="alert" className="max-w-md rounded-xl border border-red-500/30 bg-panel p-6 shadow-2xl shadow-black/40">
+        <h1 className="flex items-center gap-2 text-lg font-semibold text-fg">
+          <AlertOctagon aria-hidden="true" className="size-5 text-red-300" />
+          Something went wrong
+        </h1>
+        <p className="mt-2 text-sm text-muted">
           This page hit an unexpected error. Your data is safe; try reloading.
         </p>
-        <pre className="mt-3 overflow-x-auto rounded bg-slate-100 p-2 text-xs text-slate-700">
+        <pre className="mt-3 overflow-x-auto rounded-md bg-raised p-2 font-mono text-xs text-muted">
           {message}
         </pre>
         <div className="mt-4 flex gap-3">
-          <button
-            type="button"
-            onClick={() => window.location.reload()}
-            className="rounded-md bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-500"
-          >
+          <button type="button" onClick={() => window.location.reload()} className={buttonClasses('primary')}>
+            <RotateCw aria-hidden="true" className="size-4" />
             Reload
           </button>
-          <Link to="/" reloadDocument className="px-3 py-2 text-sm text-indigo-600 hover:underline">
+          <Link to="/" reloadDocument className={buttonClasses('ghost')}>
             Go to dashboard
           </Link>
         </div>

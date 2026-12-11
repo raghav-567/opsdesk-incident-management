@@ -1,12 +1,12 @@
 import { initials } from '../../utils/format.js';
 
 const COLORS = [
-  'bg-indigo-100 text-indigo-700',
-  'bg-emerald-100 text-emerald-700',
-  'bg-amber-100 text-amber-800',
-  'bg-rose-100 text-rose-700',
-  'bg-sky-100 text-sky-700',
-  'bg-violet-100 text-violet-700',
+  'bg-cyan-500/15 text-cyan-200 ring-cyan-400/30',
+  'bg-emerald-500/15 text-emerald-200 ring-emerald-400/30',
+  'bg-amber-500/15 text-amber-200 ring-amber-400/30',
+  'bg-rose-500/15 text-rose-200 ring-rose-400/30',
+  'bg-sky-500/15 text-sky-200 ring-sky-400/30',
+  'bg-violet-500/15 text-violet-200 ring-violet-400/30',
 ];
 
 const colorFor = (name = '') =>
@@ -19,7 +19,7 @@ export function Avatar({ member, size = 'md' }) {
     return (
       <span
         aria-hidden="true"
-        className={`${dims} inline-flex items-center justify-center rounded-full border border-dashed border-slate-300 text-slate-400`}
+        className={`${dims} inline-flex shrink-0 items-center justify-center rounded-full border border-dashed border-line-strong text-subtle`}
       >
         –
       </span>
@@ -29,7 +29,7 @@ export function Avatar({ member, size = 'md' }) {
     <span
       aria-hidden="true"
       title={member.name}
-      className={`${dims} ${colorFor(member.name)} inline-flex shrink-0 items-center justify-center rounded-full font-semibold`}
+      className={`${dims} ${colorFor(member.name)} inline-flex shrink-0 items-center justify-center rounded-full font-semibold ring-1 ring-inset`}
     >
       {initials(member.name)}
     </span>

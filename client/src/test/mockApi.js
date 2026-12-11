@@ -14,15 +14,23 @@ export function mockApi(handlers = {}) {
   const all = { 'GET /team-members': { data: MEMBERS }, ...handlers };
   const calls = [];
   const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init = {}) => {
-    const url = new URL(String(input), 'http://localhost');
+    // Axios's fetch adapter passes a Request; plain fetch calls pass a URL string and init.
+    const request =
+      input instanceof Request ? input : new Request(new URL(String(input), 'http://localhost'), init);
+    const url = new URL(request.url);
     const path = url.pathname.replace(/^\/api\/v1/, '');
-    const method = init.method ?? 'GET';
+    const method = request.method;
+    const text = await request.text();
+    const rawHeaders = Object.fromEntries(request.headers);
     const req = {
       method,
       path,
       query: Object.fromEntries(url.searchParams),
-      headers: init.headers ?? {},
-      body: init.body ? JSON.parse(init.body) : undefined,
+      // Header lookups are case-insensitive, as on the server: headers['X-User-Id'] works.
+      headers: new Proxy(rawHeaders, {
+        get: (target, key) => (typeof key === 'string' ? target[key.toLowerCase()] : target[key]),
+      }),
+      body: text ? JSON.parse(text) : undefined,
     };
     calls.push(req);
 

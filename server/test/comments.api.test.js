@@ -1,6 +1,7 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, it } from 'node:test';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
+import { assert, assertMatch } from './helpers/assert.js';
 import { createMember } from './helpers/fixtures.js';
 import { useTestDb } from './helpers/db.js';
 
@@ -25,15 +26,15 @@ describe('comments API', () => {
     const res = await as(request(app).post(`${API}/${incident.key}/comments`)).send({
       body: '  Clearing old logs now.  ',
     });
-    expect(res.status).toBe(201);
-    expect(res.body.data).toMatchObject({
+    assert.equal(res.status, 201);
+    assertMatch(res.body.data, {
       body: 'Clearing old logs now.',
       incident: incident.id,
       author: { name: 'Ana' },
     });
 
     const activity = await request(app).get(`${API}/${incident.id}/activity`);
-    expect(activity.body.data[0]).toMatchObject({ type: 'commented', actor: { name: 'Ana' } });
+    assertMatch(activity.body.data[0], { type: 'commented', actor: { name: 'Ana' } });
   });
 
   it('lists comments oldest first with authors', async () => {
@@ -41,8 +42,8 @@ describe('comments API', () => {
     await as(request(app).post(`${API}/${incident.id}/comments`), other).send({ body: 'second' });
 
     const res = await request(app).get(`${API}/${incident.id}/comments`);
-    expect(res.status).toBe(200);
-    expect(res.body.data.map((c) => [c.body, c.author.name])).toEqual([
+    assert.equal(res.status, 200);
+    assert.deepEqual(res.body.data.map((c) => [c.body, c.author.name]), [
       ['first', 'Ana'],
       ['second', 'Bo'],
     ]);
@@ -50,23 +51,21 @@ describe('comments API', () => {
 
   it('rejects blank, oversized and extra-field comments', async () => {
     const url = `${API}/${incident.id}/comments`;
-    expect((await as(request(app).post(url)).send({ body: '   ' })).status).toBe(400);
-    expect((await as(request(app).post(url)).send({ body: 'x'.repeat(2001) })).status).toBe(400);
-    expect((await as(request(app).post(url)).send({ body: 'ok', author: other.id })).status).toBe(
-      400,
-    );
+    assert.equal((await as(request(app).post(url)).send({ body: '   ' })).status, 400);
+    assert.equal((await as(request(app).post(url)).send({ body: 'x'.repeat(2001) })).status, 400);
+    assert.equal((await as(request(app).post(url)).send({ body: 'ok', author: other.id })).status, 400);
   });
 
   it('requires an acting user', async () => {
     const res = await request(app).post(`${API}/${incident.id}/comments`).send({ body: 'hi' });
-    expect(res.status).toBe(400);
-    expect(res.body.error.code).toBe('ACTOR_REQUIRED');
+    assert.equal(res.status, 400);
+    assert.equal(res.body.error.code, 'ACTOR_REQUIRED');
   });
 
   it('returns 404 for missing or deleted incidents', async () => {
-    expect((await request(app).get(`${API}/INC-9999/comments`)).status).toBe(404);
+    assert.equal((await request(app).get(`${API}/INC-9999/comments`)).status, 404);
     await as(request(app).delete(`${API}/${incident.id}`));
     const res = await as(request(app).post(`${API}/${incident.id}/comments`)).send({ body: 'hi' });
-    expect(res.status).toBe(404);
+    assert.equal(res.status, 404);
   });
 });

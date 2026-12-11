@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { X } from 'lucide-react';
 
 /**
  * Accessible dialog: role=dialog, labelled by its title, closes on Escape or backdrop click,
@@ -31,17 +32,17 @@ export function Modal({ open, onClose, title, children, footer, size = 'md' }) {
 
   return createPortal(
     <div className="fixed inset-0 z-40 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-slate-900/40" aria-hidden="true" onClick={onClose} />
+      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" aria-hidden="true" onClick={onClose} />
       <div
         ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className={`relative w-full ${size === 'lg' ? 'max-w-2xl' : 'max-w-md'} rounded-lg bg-white shadow-xl`}
+        className={`relative max-h-[90vh] w-full overflow-y-auto ${size === 'lg' ? 'max-w-2xl' : 'max-w-md'} rounded-xl border border-line bg-panel shadow-2xl shadow-black/50`}
       >
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3">
-          <h2 id={titleId} className="text-base font-semibold">
+        <div className="flex items-center justify-between border-b border-line px-5 py-3">
+          <h2 id={titleId} className="text-base font-semibold text-fg">
             {title}
           </h2>
           <button
@@ -49,14 +50,14 @@ export function Modal({ open, onClose, title, children, footer, size = 'md' }) {
             data-close
             onClick={onClose}
             aria-label="Close"
-            className="rounded p-1 text-slate-500 hover:bg-slate-100"
+            className="rounded-md p-1 text-subtle hover:bg-raised hover:text-fg"
           >
-            ×
+            <X aria-hidden="true" className="size-4" />
           </button>
         </div>
         <div className="px-5 py-4">{children}</div>
         {footer && (
-          <div className="flex justify-end gap-2 border-t border-slate-200 px-5 py-3">{footer}</div>
+          <div className="flex justify-end gap-2 border-t border-line px-5 py-3">{footer}</div>
         )}
       </div>
     </div>,

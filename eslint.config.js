@@ -7,7 +7,15 @@ import prettier from 'eslint-config-prettier';
 
 export default [
   {
-    ignores: ['**/node_modules/**', '**/dist/**', '**/coverage/**', '.github/**', '.code0/**'],
+    ignores: [
+      '**/node_modules/**',
+      '**/dist/**',
+      '**/coverage/**',
+      '.github/**',
+      '.code0/**',
+      'e2e-results/**',
+      'e2e-report/**',
+    ],
   },
   js.configs.recommended,
   {
@@ -22,7 +30,7 @@ export default [
     },
   },
   {
-    files: ['server/**/*.js', 'shared/**/*.js', '*.js'],
+    files: ['server/**/*.js', 'shared/**/*.js', 'e2e/**/*.js', '*.js', 'client/*.config.js'],
     languageOptions: { globals: { ...globals.node } },
   },
   {

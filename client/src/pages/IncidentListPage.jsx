@@ -1,14 +1,15 @@
 import { Link } from 'react-router-dom';
+import { FilterX, ShieldCheck, SquarePlus } from 'lucide-react';
 import { IncidentFilters } from '../components/incidents/IncidentFilters.jsx';
 import { IncidentTable } from '../components/incidents/IncidentTable.jsx';
+import { PageHeader } from '../components/layout/PageHeader.jsx';
+import { Button } from '../components/ui/Button.jsx';
+import { buttonClasses } from '../components/ui/buttonStyles.js';
 import { Pagination } from '../components/ui/Pagination.jsx';
 import { EmptyState, ErrorState, Spinner } from '../components/ui/States.jsx';
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
 import { useIncidents } from '../hooks/useIncidents.js';
 import { useUrlFilters } from '../hooks/useUrlFilters.js';
-
-const linkButton =
-  'inline-flex items-center rounded-md bg-indigo-600 px-3.5 py-2 text-sm font-medium text-white hover:bg-indigo-500';
 
 export function IncidentListPage() {
   useDocumentTitle('Incidents');
@@ -28,20 +29,22 @@ export function IncidentListPage() {
   } else if (!incidents.length) {
     body = isFiltered ? (
       <EmptyState
+        icon={FilterX}
         title="No incidents match these filters"
         message="Try a different search or clear the filters."
         action={
-          <button type="button" onClick={clearFilters} className="text-sm text-indigo-600 hover:underline">
+          <Button variant="secondary" size="sm" onClick={clearFilters}>
             Clear filters
-          </button>
+          </Button>
         }
       />
     ) : (
       <EmptyState
+        icon={ShieldCheck}
         title="No incidents yet"
         message="When something breaks, report it here."
         action={
-          <Link to="/incidents/new" className={linkButton}>
+          <Link to="/incidents/new" className={buttonClasses('primary')}>
             Report incident
           </Link>
         }
@@ -49,7 +52,10 @@ export function IncidentListPage() {
     );
   } else {
     body = (
-      <div className={`space-y-4 transition-opacity ${query.isPlaceholderData ? 'opacity-60' : ''}`}>
+      <div
+        aria-busy={query.isPlaceholderData || undefined}
+        className={`space-y-4 transition-opacity ${query.isPlaceholderData ? 'opacity-60' : ''}`}
+      >
         <IncidentTable incidents={incidents} />
         <Pagination
           page={meta.page}
@@ -63,12 +69,16 @@ export function IncidentListPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold">Incidents</h1>
-        <Link to="/incidents/new" className={linkButton}>
-          Report incident
-        </Link>
-      </div>
+      <PageHeader
+        title="Incidents"
+        description="Search, filter and triage everything that is or was on fire."
+        actions={
+          <Link to="/incidents/new" className={buttonClasses('primary')}>
+            <SquarePlus aria-hidden="true" className="size-4" />
+            Report incident
+          </Link>
+        }
+      />
       <IncidentFilters {...urlFilters} />
       {body}
     </div>

@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, it } from 'node:test';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
 import { getDashboardStats } from '../src/modules/stats/stats.service.js';
+import { assert, assertLacks, assertMatch } from './helpers/assert.js';
 import { backdate, createMember, insertIncident } from './helpers/fixtures.js';
 import { useTestDb } from './helpers/db.js';
 
@@ -42,35 +43,35 @@ describe('getDashboardStats', () => {
     await fixture();
     const s = await getDashboardStats({ now: NOW });
 
-    expect(s.total).toBe(6);
-    expect(s.byStatus).toEqual({ Open: 3, Investigating: 1, Resolved: 2 });
-    expect(s.bySeverity).toEqual({ Critical: 1, High: 2, Medium: 1, Low: 2 });
-    expect(s.openBySeverity).toEqual({ Critical: 1, High: 2, Medium: 0, Low: 1 });
+    assert.equal(s.total, 6);
+    assert.deepEqual(s.byStatus, { Open: 3, Investigating: 1, Resolved: 2 });
+    assert.deepEqual(s.bySeverity, { Critical: 1, High: 2, Medium: 1, Low: 2 });
+    assert.deepEqual(s.openBySeverity, { Critical: 1, High: 2, Medium: 0, Low: 1 });
   });
 
   it('computes workload of unresolved incidents per assignee, including unassigned', async () => {
     await fixture();
     const s = await getDashboardStats({ now: NOW });
     // Busiest first; ties ordered by assignee id, where Mongo sorts null (unassigned) first.
-    expect(s.workload.map((w) => [w.assignee?.name ?? null, w.open])).toEqual([
+    assert.deepEqual(s.workload.map((w) => [w.assignee?.name ?? null, w.open]), [
       ['Ana', 2],
       [null, 1],
       ['Bo', 1],
     ]);
-    expect(s.workload.reduce((n, w) => n + w.open, 0)).toBe(4);
+    assert.equal(s.workload.reduce((n, w) => n + w.open, 0), 4);
   });
 
   it('computes MTTR in hours from resolved incidents', async () => {
     await fixture();
     const s = await getDashboardStats({ now: NOW });
-    expect(s.resolvedCount).toBe(2);
-    expect(s.mttrHours).toBe(3);
+    assert.equal(s.resolvedCount, 2);
+    assert.equal(s.mttrHours, 3);
   });
 
   it('counts incidents created per UTC day for the last 7 days, oldest first', async () => {
     await fixture();
     const s = await getDashboardStats({ now: NOW });
-    expect(s.createdLast7Days).toEqual([
+    assert.deepEqual(s.createdLast7Days, [
       { date: '2026-12-04', count: 0 },
       { date: '2026-12-05', count: 0 },
       { date: '2026-12-06', count: 0 },
@@ -84,19 +85,15 @@ describe('getDashboardStats', () => {
   it('returns the five most recent incidents with assignee names', async () => {
     await fixture();
     const s = await getDashboardStats({ now: NOW });
-    expect(s.recent).toHaveLength(5);
-    expect(s.recent[0]).toMatchObject({
-      severity: 'Critical',
-      status: 'Open',
-      assignee: { name: 'Ana' },
-    });
-    expect(s.recent[0].id).toMatch(/^[a-f\d]{24}$/);
-    expect(s.recent[0]).not.toHaveProperty('_id');
+    assert.equal(s.recent.length, 5);
+    assertMatch(s.recent[0], { severity: 'Critical', status: 'Open', assignee: { name: 'Ana' } });
+    assert.match(String(s.recent[0].id), /^[a-f\d]{24}$/);
+    assertLacks(s.recent[0], '_id');
   });
 
   it('returns zeros and null MTTR for an empty database', async () => {
     const s = await getDashboardStats({ now: NOW });
-    expect(s).toMatchObject({
+    assertMatch(s, {
       total: 0,
       byStatus: { Open: 0, Investigating: 0, Resolved: 0 },
       workload: [],
@@ -104,7 +101,7 @@ describe('getDashboardStats', () => {
       mttrHours: null,
       recent: [],
     });
-    expect(s.createdLast7Days).toHaveLength(7);
+    assert.equal(s.createdLast7Days.length, 7);
   });
 });
 
@@ -112,8 +109,8 @@ describe('GET /api/v1/stats/dashboard', () => {
   it('serves the stats envelope', async () => {
     await fixture();
     const res = await request(createApp({ nodeEnv: 'test' })).get('/api/v1/stats/dashboard');
-    expect(res.status).toBe(200);
-    expect(res.body.data.total).toBe(6);
-    expect(res.body.data.createdLast7Days).toHaveLength(7);
+    assert.equal(res.status, 200);
+    assert.equal(res.body.data.total, 6);
+    assert.equal(res.body.data.createdLast7Days.length, 7);
   });
 });
