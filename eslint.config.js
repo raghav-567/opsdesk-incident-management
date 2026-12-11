@@ -46,7 +46,8 @@ export default [
     },
   },
   {
-    files: ['**/*.test.{js,jsx}', '**/test/**/*.{js,jsx}'],
+    // Specs run in Node but pass callbacks to page.evaluate, which run in the browser.
+    files: ['**/*.test.{js,jsx}', '**/test/**/*.{js,jsx}', 'e2e/**/*.spec.js'],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
   prettier,

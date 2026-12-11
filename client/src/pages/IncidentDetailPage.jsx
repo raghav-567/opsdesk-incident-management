@@ -7,7 +7,7 @@ import { EditIncidentModal } from '../components/incidents/EditIncidentModal.jsx
 import { IncidentControls } from '../components/incidents/IncidentControls.jsx';
 import { IncidentHeader } from '../components/incidents/IncidentHeader.jsx';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog.jsx';
-import { ErrorState, Spinner } from '../components/ui/States.jsx';
+import { QueryStatus } from '../components/ui/States.jsx';
 import { useToast } from '../components/ui/toast/useToast.js';
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
 import { useIncident } from '../hooks/useIncidentDetail.js';
@@ -25,12 +25,18 @@ export function IncidentDetailPage() {
   const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);
 
-  if (incident.isPending) return <Spinner label="Loading incident…" className="py-10" />;
-  if (incident.isError) {
-    if (incident.error.status === 404 || incident.error.code === 'INVALID_ID') {
-      return <NotFoundPage message={`Incident ${key} does not exist or was deleted.`} />;
-    }
-    return <ErrorState title="Could not load incident" error={incident.error} onRetry={incident.refetch} />;
+  if (incident.isError && (incident.error.status === 404 || incident.error.code === 'INVALID_ID')) {
+    return <NotFoundPage message={`Incident ${key} does not exist or was deleted.`} />;
+  }
+  if (incident.isPending || incident.isError) {
+    return (
+      <QueryStatus
+        query={incident}
+        loadingLabel="Loading incident…"
+        errorTitle="Could not load incident"
+        className="py-10"
+      />
+    );
   }
 
   const data = incident.data;

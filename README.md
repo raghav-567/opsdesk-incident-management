@@ -5,7 +5,7 @@ status, assign them, discuss them in comments, and see a full activity history a
 dashboard.
 
 **Stack:** React 18 + Vite · Node.js + Express 5 · MongoDB + Mongoose 8 · REST · Zod ·
-TanStack Query · Tailwind CSS · Vitest
+TanStack Query · Axios · Tailwind CSS 4 · Lucide icons · node:test + Supertest · Vitest · Playwright
 
 ## Features
 
@@ -17,6 +17,7 @@ TanStack Query · Tailwind CSS · Vitest
 - **Dashboard:** unresolved counts, unresolved by severity, workload per assignee, mean time to
   resolve, incidents created per day (last 7 days), recent incidents. Every number links to the
   filtered list behind it.
+- **Dark ops-console UI:** collapsible sidebar (remembered), a slide-out drawer and incident cards on phones, icons for severity, status and every timeline entry, and loading, empty and error states everywhere
 - **Search, filter, sort, paginate:** search across title, description and key; multi-select
   status and severity; filter by assignee or unassigned; sort by created, updated, severity
   (most severe first), status (lifecycle order) or title. Filters live in the URL, so views can
@@ -43,7 +44,8 @@ attributed to that team member.
 |---|---|
 | `npm run dev` | API (`node --watch`) and Vite dev server together |
 | `npm run seed` | Resets the database to the demo data set (refuses when `NODE_ENV=production`) |
-| `npm test` | All test suites: shared, server, client |
+| `npm test` | Unit and API suites: shared (Vitest), server (node:test + Supertest), client (Vitest + RTL) |
+| `npm run e2e` | Playwright in your installed Google Chrome against the real API and a real `mongod` (see Testing) |
 | `npm run lint` | ESLint over the whole repo |
 | `npm run build` | Production build of the client into `client/dist` |
 | `npm run format` | Prettier |
@@ -69,13 +71,16 @@ shared/   @opsdesk/shared: enums and Zod schemas used by BOTH the API and the fo
 server/   Express API
   src/app.js              builds the app (no listen), so tests drive it with supertest
   src/server.js           env → DB → listen, graceful shutdown
-  src/middleware/         validate (Zod), actor (X-User-Id), errorHandler, notFound, rateLimit
+  src/validators/         request schemas per resource (re-exported from @opsdesk/shared)
+  src/middleware/         validate (Zod), actor (X-User-Id), requireDb (503), errorHandler, notFound, rateLimit
   src/models/             TeamMember, Incident, Comment, Activity, Counter
   src/modules/<feature>/  routes → controller (HTTP only) → service (rules, activity log)
+  src/db/connect.js       Mongoose connection; command buffering off, so an outage fails fast
   src/seed/               deterministic demo data
-  test/                   API, service, model and middleware tests (in-memory MongoDB)
+  test/                   node:test + Supertest: API, workflow, database-error, model and middleware tests
+e2e/      Playwright specs and start-stack.js (real mongod + seed + Express on :4100)
 client/   React SPA
-  src/api/                fetch wrapper + one module per resource
+  src/api/                one Axios instance (interceptors: X-User-Id, ApiError) + one module per resource
   src/hooks/              TanStack Query hooks, URL filters, current user
   src/components/         layout, ui kit, incidents, dashboard
   src/pages/              Dashboard, IncidentList, IncidentCreate, IncidentDetail, NotFound
@@ -89,7 +94,7 @@ active team member.
 
 | Method | Path | Notes |
 |---|---|---|
-| GET | `/health` | `{ status, db, uptimeSeconds }` |
+| GET | `/health` | 200 `{ status: "ok", db: "connected", uptimeSeconds }`; **503** `{ status: "degraded", db: "disconnected" }` while MongoDB is down (usable as a readiness probe) |
 | GET | `/team-members` | Active members, by name |
 | POST | `/team-members` | `{ name, email, role? }` → 201; duplicate email → 409 |
 | GET | `/incidents` | Query: `q`, `status`, `severity` (comma lists), `assignee` (id or `unassigned`), `sort` (`createdAt\|updatedAt\|severity\|status\|title`), `order` (`asc\|desc`), `page`, `limit` (≤ 100) |
@@ -104,8 +109,14 @@ active team member.
 
 **Error codes:** `VALIDATION_ERROR` (400, with `details.fieldErrors`), `INVALID_ID` (400),
 `INVALID_JSON` (400), `ACTOR_REQUIRED` / `INVALID_ACTOR` (400), `NOT_FOUND` (404),
-`CONFLICT` (409), `PAYLOAD_TOO_LARGE` (413), `RATE_LIMITED` (429), `INTERNAL_ERROR` (500; the
-stack trace is included only in development).
+`CONFLICT` (409), `PAYLOAD_TOO_LARGE` (413), `RATE_LIMITED` (429), `DATABASE_UNAVAILABLE` (503),
+`INTERNAL_ERROR` (500; the stack trace is included only in development).
+
+**When MongoDB is down,** every data route answers `503 DATABASE_UNAVAILABLE` at once instead of
+hanging: a `requireDb` middleware checks the connection, Mongoose command buffering is off, and
+the error handler maps driver connection errors (server selection, network, topology closed) to
+503. The driver reconnects by itself. The UI says "Database unavailable" and retries with
+backoff (up to 5 attempts, capped at 10 s).
 
 Example:
 
@@ -132,22 +143,38 @@ curl -s -X PATCH localhost:4000/api/v1/incidents/INC-0003 \
 | **Filters in the URL** | Views are shareable and reload-safe, and the back button works. |
 | **Optimistic status and severity changes** | Triage feels instant. A failed change rolls back and shows a toast. Assignee changes wait for the server, which returns the member's name. |
 | **Express 5** | Async errors reach the error handler without wrappers. |
+| **Fail fast on a database outage (503)** | A clear, immediate answer beats a 10-second hang followed by a generic 500, and lets a load balancer route around the instance via `/health`. |
+| **Axios with the fetch adapter** | Interceptors keep the actor header and error mapping in one place; the fetch adapter keeps `AbortSignal` cancellation. |
 
 ## Testing
 
 ```bash
-npm test
+npm test        # shared + server + client
+npm run e2e     # Playwright, real stack, installed Chrome
 ```
 
-- **shared** (21): schema rules, coercion, strictness
-- **server** (88): every endpoint (happy paths and 400/404/409/413), search, filter, sort and
-  pagination, the activity diff, stats against a fixed fixture, the seed, models and middleware.
-  Runs against `mongodb-memory-server`, so no database is needed. The first run downloads a
-  `mongod` binary.
-- **client** (51): the API client, URL filters, list, create and edit forms (client and server
-  validation), the detail page (inline triage with rollback, comments, timeline, delete), the
-  dashboard, the "Acting as" selector, the UI kit, and the error boundary. `fetch` is mocked by a
-  small in-test router.
+- **shared** (21, Vitest): schema rules, coercion, strictness.
+- **server** (112, Node's built-in test runner + Supertest): every endpoint (happy paths and
+  400/404/409/413), a full lifecycle workflow (create → filter → severity → status → assign →
+  comment → resolve → delete), every status transition, missing and malformed ids on all six
+  `:id` routes, database errors (server-selection and network failures → 503, a real
+  disconnect → 503 in under 2 s plus recovery, duplicate key → 409, CastError → 400,
+  ValidationError → 400, unknown → 500 without leaking details), search, filter, sort and
+  pagination, the activity diff, stats, the seed, models and middleware. Runs against
+  `mongodb-memory-server`, so no database is needed; the first run downloads a `mongod` binary.
+- **client** (65, Vitest + React Testing Library): the Axios client, URL filters (including
+  rapid successive changes), list (table and mobile cards), create and edit forms, the detail
+  page (inline triage with rollback, comments, timeline, delete), the dashboard, the drawer and
+  collapsible sidebar, the database-down message and retry policy, the UI kit and the error
+  boundary. Only the HTTP layer is mocked.
+- **e2e** (12, Playwright): `e2e/start-stack.js` starts a real `mongod`, seeds it and runs the
+  real Express app; Vite serves the client. The specs drive Google Chrome (`channel: 'chrome'`,
+  no browser download) through the seven workflows, checking each API response, then audit a
+  database outage, the phone layout and console errors. Failures keep a screenshot and trace in
+  `e2e-results/`; screenshots of each screen are written to `e2e-results/screens/`.
+
+A step-by-step manual checklist for the UI is in
+[`docs/manual-test-checklist.md`](docs/manual-test-checklist.md).
 
 ## Known limitations and trade-offs
 

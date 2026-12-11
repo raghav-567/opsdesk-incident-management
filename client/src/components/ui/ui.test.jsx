@@ -8,7 +8,7 @@ import { ConfirmDialog } from './ConfirmDialog.jsx';
 import { Input, Select } from './Field.jsx';
 import { Modal } from './Modal.jsx';
 import { Pagination } from './Pagination.jsx';
-import { ErrorState } from './States.jsx';
+import { ErrorState, QueryStatus } from './States.jsx';
 import { ToastProvider } from './toast/ToastProvider.jsx';
 import { useToast } from './toast/useToast.js';
 
@@ -145,5 +145,33 @@ describe('toasts', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Save failed');
     await userEvent.click(screen.getByRole('button', { name: 'Dismiss notification' }));
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
+
+describe('QueryStatus', () => {
+  const dbDown = { status: 503, code: 'DATABASE_UNAVAILABLE', message: 'The database is unavailable.' };
+
+  it('shows a spinner on a clean first load', () => {
+    render(<QueryStatus query={{ isPending: true, failureReason: null }} loadingLabel="Loading things…" />);
+    expect(screen.getByRole('status')).toHaveTextContent('Loading things…');
+  });
+
+  it('explains the failure while the first load is still retrying', () => {
+    render(<QueryStatus query={{ isPending: true, failureReason: dbDown }} errorTitle="Could not load" />);
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent('Database unavailable');
+    expect(alert).toHaveTextContent('Retrying automatically…');
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+  });
+
+  it('offers a retry once retries are exhausted, and renders nothing when there is data', async () => {
+    const refetch = vi.fn();
+    const { rerender, container } = render(
+      <QueryStatus query={{ isPending: false, isError: true, error: dbDown, refetch }} />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(refetch).toHaveBeenCalled();
+    rerender(<QueryStatus query={{ isPending: false, isError: false, data: [] }} />);
+    expect(container).toBeEmptyDOMElement();
   });
 });

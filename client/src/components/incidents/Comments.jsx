@@ -6,7 +6,7 @@ import { useAddComment, useComments } from '../../hooks/useIncidentDetail.js';
 import { Avatar } from '../ui/Avatar.jsx';
 import { Button } from '../ui/Button.jsx';
 import { Textarea } from '../ui/Field.jsx';
-import { ErrorState, Spinner } from '../ui/States.jsx';
+import { QueryStatus } from '../ui/States.jsx';
 
 export function CommentList({ comments }) {
   if (!comments.length) {
@@ -84,10 +84,8 @@ export function CommentsSection({ incidentKey }) {
           </span>
         )}
       </h2>
-      {comments.isPending ? (
-        <Spinner label="Loading comments…" />
-      ) : comments.isError ? (
-        <ErrorState title="Could not load comments" error={comments.error} onRetry={comments.refetch} />
+      {comments.isPending || comments.isError ? (
+        <QueryStatus query={comments} loadingLabel="Loading comments…" errorTitle="Could not load comments" />
       ) : (
         <CommentList comments={comments.data} />
       )}

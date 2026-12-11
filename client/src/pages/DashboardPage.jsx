@@ -22,7 +22,7 @@ import {
 import { StatCard } from '../components/dashboard/StatCard.jsx';
 import { PageHeader } from '../components/layout/PageHeader.jsx';
 import { buttonClasses } from '../components/ui/buttonStyles.js';
-import { EmptyState, ErrorState, Spinner } from '../components/ui/States.jsx';
+import { EmptyState, QueryStatus } from '../components/ui/States.jsx';
 import { useDashboardStats } from '../hooks/useDashboardStats.js';
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
 
@@ -46,10 +46,13 @@ export function DashboardPage() {
           </Link>
         }
       />
-      {stats.isPending ? (
-        <Spinner label="Loading dashboard…" className="py-10" />
-      ) : stats.isError ? (
-        <ErrorState title="Could not load the dashboard" error={stats.error} onRetry={stats.refetch} />
+      {stats.isPending || stats.isError ? (
+        <QueryStatus
+          query={stats}
+          loadingLabel="Loading dashboard…"
+          errorTitle="Could not load the dashboard"
+          className="py-10"
+        />
       ) : (
         <DashboardBody s={stats.data} />
       )}

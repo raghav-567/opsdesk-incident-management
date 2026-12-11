@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { SEVERITIES, SORT_FIELDS, STATUSES } from '@opsdesk/shared';
 
@@ -53,22 +53,37 @@ export function useUrlFilters() {
   const [params, setParams] = useSearchParams();
   const filters = useMemo(() => parseFilters(params), [params]);
 
-  const setFilters = useCallback(
-    (patch) => {
-      setParams(
-        (prev) => {
-          const current = parseFilters(prev);
-          const next = { ...current, ...patch };
-          if (!('page' in patch)) next.page = 1;
-          return toParams(next);
-        },
-        { replace: !('page' in patch) },
-      );
+  // URL updates render as transitions (v7_startTransition), so `params` (and React Router's
+  // functional `prev`) can lag behind a change made a moment ago. Two quick changes would then
+  // each start from the stale URL and the second would drop the first. `latest` holds the
+  // newest params we wrote, and is re-synced whenever the URL itself changes (back/forward,
+  // links, or our own update committing).
+  const latest = useRef(params);
+  const seen = useRef(params.toString());
+  const key = params.toString();
+  if (key !== seen.current) {
+    seen.current = key;
+    latest.current = params;
+  }
+
+  const write = useCallback(
+    (next, options) => {
+      latest.current = next;
+      setParams(next, options);
     },
     [setParams],
   );
 
-  const clearFilters = useCallback(() => setParams(new URLSearchParams()), [setParams]);
+  const setFilters = useCallback(
+    (patch) => {
+      const next = { ...parseFilters(latest.current), ...patch };
+      if (!('page' in patch)) next.page = 1;
+      write(toParams(next), { replace: !('page' in patch) });
+    },
+    [write],
+  );
+
+  const clearFilters = useCallback(() => write(new URLSearchParams()), [write]);
 
   const isFiltered =
     Boolean(filters.q) ||

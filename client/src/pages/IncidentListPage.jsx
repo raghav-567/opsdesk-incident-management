@@ -6,7 +6,7 @@ import { PageHeader } from '../components/layout/PageHeader.jsx';
 import { Button } from '../components/ui/Button.jsx';
 import { buttonClasses } from '../components/ui/buttonStyles.js';
 import { Pagination } from '../components/ui/Pagination.jsx';
-import { EmptyState, ErrorState, Spinner } from '../components/ui/States.jsx';
+import { EmptyState, QueryStatus } from '../components/ui/States.jsx';
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
 import { useIncidents } from '../hooks/useIncidents.js';
 import { useUrlFilters } from '../hooks/useUrlFilters.js';
@@ -20,11 +20,14 @@ export function IncidentListPage() {
   const meta = query.data?.meta;
 
   let body;
-  if (query.isPending) {
-    body = <Spinner label="Loading incidents…" className="py-10" />;
-  } else if (query.isError) {
+  if (query.isPending || query.isError) {
     body = (
-      <ErrorState title="Could not load incidents" error={query.error} onRetry={query.refetch} />
+      <QueryStatus
+        query={query}
+        loadingLabel="Loading incidents…"
+        errorTitle="Could not load incidents"
+        className="py-10"
+      />
     );
   } else if (!incidents.length) {
     body = isFiltered ? (

@@ -11,7 +11,7 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { useActivity } from '../../hooks/useIncidentDetail.js';
-import { ErrorState, Spinner } from '../ui/States.jsx';
+import { QueryStatus } from '../ui/States.jsx';
 import { describeActivity } from './describeActivity.js';
 
 const TYPES = {
@@ -34,10 +34,8 @@ export function ActivityTimeline({ incidentKey }) {
         <History aria-hidden="true" className="size-4 text-accent" />
         Activity
       </h2>
-      {activity.isPending ? (
-        <Spinner label="Loading activity…" />
-      ) : activity.isError ? (
-        <ErrorState title="Could not load activity" error={activity.error} onRetry={activity.refetch} />
+      {activity.isPending || activity.isError ? (
+        <QueryStatus query={activity} loadingLabel="Loading activity…" errorTitle="Could not load activity" />
       ) : (
         <ol className="relative space-y-4 before:absolute before:top-2 before:bottom-2 before:left-3 before:w-px before:bg-line">
           {activity.data.map((a) => {

@@ -24,8 +24,12 @@ export function EmptyState({ title, message, action, icon: Icon = Inbox }) {
   );
 }
 
-/** Error panel; database-down and server-unreachable errors get specific wording. */
-export function ErrorState({ error, title = 'Something went wrong', onRetry }) {
+/**
+ * Error panel; database-down and server-unreachable errors get specific wording.
+ * `retrying`: the query is still retrying in the background, so say so instead of offering
+ * a button that would race the automatic retry.
+ */
+export function ErrorState({ error, title = 'Something went wrong', onRetry, retrying = false }) {
   const { icon: Icon, title: heading, message } = describeError(error, title);
   return (
     <div role="alert" className="flex gap-3 rounded-lg border border-red-500/30 bg-red-500/10 px-5 py-4">
@@ -33,18 +37,44 @@ export function ErrorState({ error, title = 'Something went wrong', onRetry }) {
       <div className="min-w-0">
         <p className="font-medium text-red-200">{heading}</p>
         <p className="mt-1 text-sm text-red-200/80">{message}</p>
-        {onRetry && (
-          <Button
-            variant="secondary"
-            size="sm"
-            icon={RefreshCw}
-            className="mt-3"
-            onClick={() => onRetry()}
-          >
-            Try again
-          </Button>
+        {retrying ? (
+          <p className="mt-3 flex items-center gap-2 text-xs text-red-200/80">
+            <Loader2 aria-hidden="true" className="size-3.5 animate-spin" />
+            Retrying automatically…
+          </p>
+        ) : (
+          onRetry && (
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={RefreshCw}
+              className="mt-3"
+              onClick={() => onRetry()}
+            >
+              Try again
+            </Button>
+          )
         )}
       </div>
     </div>
   );
+}
+
+/**
+ * Loading/error states for a TanStack query. While the first load is still retrying after a
+ * failure (e.g. 503 DATABASE_UNAVAILABLE), shows the reason right away instead of a silent
+ * spinner. Returns null once data is available, so the caller renders it.
+ */
+export function QueryStatus({ query, loadingLabel, errorTitle, className = '' }) {
+  if (query.isPending) {
+    return query.failureReason ? (
+      <ErrorState title={errorTitle} error={query.failureReason} retrying />
+    ) : (
+      <Spinner label={loadingLabel} className={className} />
+    );
+  }
+  if (query.isError) {
+    return <ErrorState title={errorTitle} error={query.error} onRetry={query.refetch} />;
+  }
+  return null;
 }

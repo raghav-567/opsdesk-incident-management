@@ -122,6 +122,37 @@ describe('IncidentListPage', () => {
     expect(within(await screen.findByRole('table')).getByRole('link', { name: 'Back again' })).toBeInTheDocument();
   });
 
+  it('keeps every filter when several change in quick succession', async () => {
+    // Found by the e2e run: a second change before the first URL update committed dropped it.
+    mockApi({ 'GET /incidents': listResponse([makeIncident({ title: 'Any' })]) });
+    const { router } = renderWithProviders({ path: '/incidents' });
+    await screen.findByRole('table');
+
+    // Raw DOM events, outside act(): like a browser, React gets no chance to commit the
+    // (transition-wrapped) URL update between them. fireEvent would flush it and hide the race.
+    const open = screen.getByRole('button', { name: 'Open' });
+    const high = screen.getByRole('button', { name: 'High' });
+    const assignee = screen.getByLabelText('Assignee');
+    const prev = globalThis.IS_REACT_ACT_ENVIRONMENT;
+    globalThis.IS_REACT_ACT_ENVIRONMENT = false;
+    try {
+      open.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      high.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      const setValue = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set;
+      setValue.call(assignee, 'unassigned');
+      assignee.dispatchEvent(new Event('change', { bubbles: true }));
+    } finally {
+      globalThis.IS_REACT_ACT_ENVIRONMENT = prev;
+    }
+
+    await waitFor(() => {
+      const params = new URLSearchParams(router.state.location.search);
+      expect(params.get('status')).toBe('Open');
+      expect(params.get('severity')).toBe('High');
+      expect(params.get('assignee')).toBe('unassigned');
+    });
+  });
+
   it('renders the same incidents as cards for small screens', async () => {
     mockApi({
       'GET /incidents': listResponse([
