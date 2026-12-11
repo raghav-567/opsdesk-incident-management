@@ -3,7 +3,9 @@ import dotenv from 'dotenv';
 import { z } from 'zod';
 
 const envSchema = z.object({
-  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  // Fail safe: an unset NODE_ENV means production (no stack traces, seeding refused).
+  // Local development sets NODE_ENV=development in .env (see .env.example).
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('production'),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
   MONGODB_URI: z
     .string({ required_error: 'MONGODB_URI is required (see .env.example)' })

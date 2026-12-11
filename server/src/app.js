@@ -16,7 +16,7 @@ import { teamRouter } from './modules/team/team.routes.js';
  */
 export function createApp({
   clientOrigin = 'http://localhost:5173',
-  nodeEnv = process.env.NODE_ENV ?? 'development',
+  nodeEnv = process.env.NODE_ENV ?? 'production',
 } = {}) {
   const app = express();
 

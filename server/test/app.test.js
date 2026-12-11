@@ -49,7 +49,7 @@ describe('app skeleton', () => {
 describe('loadEnv', () => {
   it('applies defaults', () => {
     expect(loadEnv({ MONGODB_URI: 'mongodb://localhost:27017/x' })).toEqual({
-      NODE_ENV: 'development',
+      NODE_ENV: 'production',
       PORT: 4000,
       MONGODB_URI: 'mongodb://localhost:27017/x',
       CLIENT_ORIGIN: 'http://localhost:5173',

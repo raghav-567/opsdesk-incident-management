@@ -39,6 +39,12 @@ describe('POST /incidents', () => {
     });
   });
 
+  it('does not expose member emails on populated people', async () => {
+    const res = await createIncident({ assignee: String(engineer._id) });
+    expect(res.body.data.reporter).not.toHaveProperty('email');
+    expect(res.body.data.assignee).not.toHaveProperty('email');
+  });
+
   it('numbers incidents sequentially', async () => {
     await createIncident();
     const res = await createIncident();

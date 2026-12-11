@@ -22,5 +22,9 @@ teamMemberSchema.plugin(toJSONPlugin);
 
 export const TeamMember = mongoose.model('TeamMember', teamMemberSchema);
 
-/** Fields exposed when a member is populated onto an incident, comment or activity. */
-export const MEMBER_SUMMARY = 'name email role';
+/**
+ * Fields exposed when a member is populated onto an incident, comment or activity.
+ * Email is deliberately left out: the API is unauthenticated, so it should not hand out a
+ * staff email list on every incident response.
+ */
+export const MEMBER_SUMMARY = 'name role';

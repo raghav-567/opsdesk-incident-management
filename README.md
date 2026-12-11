@@ -58,7 +58,7 @@ startup with a clear message.
 | `MONGODB_URI` | *(required)* | `mongodb://…` or `mongodb+srv://…` |
 | `PORT` | `4000` | API port |
 | `CLIENT_ORIGIN` | `http://localhost:5173` | CORS allow-list |
-| `NODE_ENV` | `development` | `development` / `test` / `production` |
+| `NODE_ENV` | `production` | `development` / `test` / `production`. An unset value is treated as production (no stack traces, seeding refused); `.env.example` sets `development` |
 
 In development, Vite proxies `/api` to the API, so the browser only ever talks to one origin.
 
@@ -151,7 +151,14 @@ npm test
 
 ## Known limitations and trade-offs
 
-- **No authentication or authorisation** (see above).
+- **No authentication or authorisation** (see above). Keep the API off the public internet:
+  anyone who can reach it can create team members (`POST /team-members` is open so the first
+  member can be added) and can read the team list, including emails. Emails are left out of
+  incident, comment and activity responses.
+- **Behind a reverse proxy, set Express `trust proxy`** to the exact hop count. Otherwise every
+  client shares one write rate-limit bucket (the proxy's IP). It is not set here because the
+  right value depends on the deployment. Read requests are not rate-limited.
+- **The local MongoDB has no login.** `docker-compose.yml` binds it to `127.0.0.1` only.
 - **No multi-document transactions** (they need a replica set). The activity entry is written
   right after the incident change, so a crash between the two writes could lose one log entry.
 - **Regex search is not indexed.** That is fine for thousands of incidents; at larger scale,
