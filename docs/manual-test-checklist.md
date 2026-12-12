@@ -22,7 +22,7 @@ Tick each box when it behaves as described. Note the browser, viewport and any d
 - [ ] POST `/incidents` returns **201**; you land on `/incidents/INC-xxxx`; a toast says "INC-xxxx reported".
 - [ ] The header shows the key, the High badge, the Open badge, "Unassigned", "Reported by" the Acting-as member, the service, and the tags `#payments #p1` (lower-cased).
 - [ ] The timeline's first entry is "<you> reported this incident".
-- [ ] Too-long values: a title over 200 characters shows an inline error and nothing is sent.
+- [ ] Too-long values: a title over 120 characters shows an inline error and nothing is sent.
 
 ## 2. View and filter incidents
 
@@ -96,3 +96,13 @@ Tick each box when it behaves as described. Note the browser, viewport and any d
 - [ ] Modals trap the eye: focus moves into them on open, Escape closes them, and focus returns to the button that opened them.
 - [ ] Text stays readable (contrast) on the dark background, including badge text and hints.
 - [ ] Each page sets a meaningful browser-tab title.
+
+## 11. Team management
+
+- [ ] Sidebar → **Team** lists every member with their email and a role selector; the Acting-as member is marked **You**.
+- [ ] **Add member** with an empty form shows field errors and sends nothing; a valid name, email (mixed case) and role adds the member, lower-cases the email, clears the form and shows a toast; the member appears in the Acting-as selector and assignee pickers.
+- [ ] Adding the same email again (any case) shows "A team member with this email already exists" under Email.
+- [ ] Changing a role shows a toast and survives a reload.
+- [ ] **Deactivate** greys the row and shows **Deactivated** with a **Reactivate** button; the member disappears from Acting-as and the assignee pickers, while incidents already assigned to them show "Name (deactivated)" in the Triage panel.
+- [ ] Deactivating the only active member is refused with an error toast.
+- [ ] Empty database (set `MONGODB_URI` to `mongodb://localhost:27017/opsdesk-empty` and restart `npm run dev`; indexes are built at boot, so do not drop the live database instead): the top bar shows **Add a team member to get started**; adding a member there makes them the Acting-as user, and reporting an incident works.
