@@ -6,16 +6,6 @@ import { IncidentListPage } from '../pages/IncidentListPage.jsx';
 import { NotFoundPage } from '../pages/NotFoundPage.jsx';
 import { RouteError } from './RouteError.jsx';
 
-/** Opt in to React Router v7 behaviour now (silences the v6 future-flag warnings). */
-export const routerFuture = {
-  v7_relativeSplatPath: true,
-  v7_fetcherPersist: true,
-  v7_normalizeFormMethod: true,
-  v7_partialHydration: true,
-  v7_skipActionErrorRevalidation: true,
-};
-export const providerFuture = { v7_startTransition: true };
-
 export const routes = [
   {
     path: '/',

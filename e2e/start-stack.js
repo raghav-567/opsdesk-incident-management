@@ -12,10 +12,9 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { createApp } from '../server/src/app.js';
-import { connectDb, disconnectDb } from '../server/src/db/connect.js';
+import { connectDb, disconnectDb, isDbConnected } from '../server/src/db/connect.js';
 import { seedDatabase } from '../server/src/seed/seedDatabase.js';
 
 const API_PORT = Number(process.env.E2E_API_PORT ?? 4100);
@@ -50,7 +49,7 @@ const control = createServer(async (req, res) => {
       return reply(200, { db: 'disconnected' });
     }
     if (req.url === '/db/connect') {
-      if (mongoose.connection.readyState !== 1) await connectDb(uri);
+      if (!isDbConnected()) await connectDb(uri);
       return reply(200, { db: 'connected' });
     }
     if (req.url === '/db/reseed') {

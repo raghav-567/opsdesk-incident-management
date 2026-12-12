@@ -10,7 +10,7 @@ counterSchema.statics.next = async function next(name) {
   const doc = await this.findOneAndUpdate(
     { _id: name },
     { $inc: { seq: 1 } },
-    { upsert: true, new: true, setDefaultsOnInsert: true },
+    { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true },
   );
   return doc.seq;
 };

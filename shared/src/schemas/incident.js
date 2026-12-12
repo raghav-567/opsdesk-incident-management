@@ -1,9 +1,8 @@
 import { z } from 'zod';
 import { LIMITS, SEVERITIES, SORT_FIELDS, SORT_ORDERS, STATUSES } from '../constants.js';
-import { objectIdSchema } from './common.js';
+import { objectIdSchema, requiredString } from './common.js';
 
-const title = z
-  .string({ required_error: 'Title is required' })
+const title = requiredString('Title is required')
   .trim()
   .min(LIMITS.titleMin, `Title must be at least ${LIMITS.titleMin} characters`)
   .max(LIMITS.titleMax, `Title must be at most ${LIMITS.titleMax} characters`);
@@ -12,10 +11,10 @@ const description = z
   .trim()
   .max(LIMITS.descriptionMax, `Description must be at most ${LIMITS.descriptionMax} characters`);
 const severity = z.enum(SEVERITIES, {
-  errorMap: () => ({ message: `Severity must be one of ${SEVERITIES.join(', ')}` }),
+  error: () => `Severity must be one of ${SEVERITIES.join(', ')}`,
 });
 const status = z.enum(STATUSES, {
-  errorMap: () => ({ message: `Status must be one of ${STATUSES.join(', ')}` }),
+  error: () => `Status must be one of ${STATUSES.join(', ')}`,
 });
 const assignee = objectIdSchema.nullable();
 const service = z

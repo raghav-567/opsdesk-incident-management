@@ -167,3 +167,37 @@ describe('formatIncidentKey', () => {
     expect(formatIncidentKey(12345)).toBe('INC-12345');
   });
 });
+
+/**
+ * The forms show these messages verbatim. Zod 4 dropped `required_error` / `errorMap` silently,
+ * which replaced them with "Invalid input: expected string, received undefined"; these tests
+ * keep that from happening again unnoticed.
+ */
+describe('user-facing error messages', () => {
+  const fieldErrors = (schema, value) => schema.safeParse(value).error.flatten().fieldErrors;
+
+  it('names the missing incident fields and lists the allowed values', () => {
+    expect(fieldErrors(incidentCreateSchema, {})).toEqual({
+      title: ['Title is required'],
+      severity: ['Severity must be one of Critical, High, Medium, Low'],
+    });
+    expect(fieldErrors(incidentUpdateSchema, { status: 'Done' })).toEqual({
+      status: ['Status must be one of Open, Investigating, Resolved'],
+    });
+  });
+
+  it('explains an empty comment and a missing team member name, email or bad role', () => {
+    expect(fieldErrors(commentCreateSchema, {})).toEqual({ body: ['Comment cannot be empty'] });
+    expect(fieldErrors(commentCreateSchema, { body: '   ' })).toEqual({
+      body: ['Comment cannot be empty'],
+    });
+    expect(fieldErrors(teamMemberCreateSchema, { role: 'boss' })).toEqual({
+      name: ['Name is required'],
+      email: ['Email is required'],
+      role: ['Role must be one of engineer, lead, manager'],
+    });
+    expect(fieldErrors(teamMemberCreateSchema, { name: 'Ana', email: 'nope' })).toEqual({
+      email: ['Must be a valid email address'],
+    });
+  });
+});

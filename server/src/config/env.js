@@ -8,7 +8,10 @@ const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('production'),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
   MONGODB_URI: z
-    .string({ required_error: 'MONGODB_URI is required (see .env.example)' })
+    .string({
+      error: (issue) =>
+        issue.input === undefined ? 'MONGODB_URI is required (see .env.example)' : 'Must be text',
+    })
     .regex(/^mongodb(\+srv)?:\/\//, 'MONGODB_URI must start with mongodb:// or mongodb+srv://'),
   CLIENT_ORIGIN: z.string().url().default('http://localhost:5173'),
 });

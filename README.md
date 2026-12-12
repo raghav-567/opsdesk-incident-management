@@ -25,7 +25,7 @@ TanStack Query · Axios · Tailwind CSS 4 · Lucide icons · node:test + Superte
 
 ## Quick start
 
-Requirements: Node.js ≥ 20.11, npm ≥ 10, and Docker (for MongoDB). An Atlas URI works too.
+Requirements: Node.js ≥ 20.19, npm ≥ 10, and Docker (for MongoDB). An Atlas URI works too.
 
 ```bash
 docker compose up -d          # MongoDB 7 on localhost:27017

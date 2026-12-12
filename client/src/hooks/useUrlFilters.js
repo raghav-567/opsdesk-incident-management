@@ -53,7 +53,7 @@ export function useUrlFilters() {
   const [params, setParams] = useSearchParams();
   const filters = useMemo(() => parseFilters(params), [params]);
 
-  // URL updates render as transitions (v7_startTransition), so `params` (and React Router's
+  // React Router 7 renders URL updates as transitions, so `params` (and React Router's
   // functional `prev`) can lag behind a change made a moment ago. Two quick changes would then
   // each start from the stale URL and the second would drop the first. `latest` holds the
   // newest params we wrote, and is re-synced whenever the URL itself changes (back/forward,
