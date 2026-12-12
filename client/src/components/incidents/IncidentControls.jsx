@@ -4,6 +4,7 @@ import { useUpdateIncident } from '../../hooks/useIncidentMutations.js';
 import { useTeamMembers } from '../../hooks/useTeamMembers.js';
 import { Select } from '../ui/Field.jsx';
 import { useToast } from '../ui/toast/useToast.js';
+import { assigneeOptions } from './assigneeOptions.js';
 
 /**
  * Inline status / severity / assignee controls. Status and severity update optimistically and
@@ -48,7 +49,7 @@ export function IncidentControls({ incident }) {
           label="Assignee"
           value={incident.assignee?.id ?? ''}
           placeholder="Unassigned"
-          options={members.map((m) => ({ value: m.id, label: m.name }))}
+          options={assigneeOptions(members, incident.assignee)}
           disabled={busy}
           onChange={(e) => change(plain, { assignee: e.target.value || null }, 'Assignee')}
         />

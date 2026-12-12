@@ -7,6 +7,8 @@ import {
   incidentListQuerySchema,
   incidentUpdateSchema,
   teamMemberCreateSchema,
+  teamMemberListQuerySchema,
+  teamMemberUpdateSchema,
 } from '../src/index.js';
 
 const OID = '65a1f0c2e4b0a1b2c3d4e5f6';
@@ -199,5 +201,28 @@ describe('user-facing error messages', () => {
     expect(fieldErrors(teamMemberCreateSchema, { name: 'Ana', email: 'nope' })).toEqual({
       email: ['Must be a valid email address'],
     });
+  });
+});
+
+describe('teamMemberUpdateSchema / teamMemberListQuerySchema', () => {
+  it('accepts a partial update and normalises the email', () => {
+    expect(teamMemberUpdateSchema.parse({ email: ' Ana@Ops.IO ', isActive: false })).toEqual({
+      email: 'ana@ops.io',
+      isActive: false,
+    });
+  });
+
+  it('rejects an empty body, unknown keys and a non-boolean isActive', () => {
+    expect(teamMemberUpdateSchema.safeParse({}).success).toBe(false);
+    expect(teamMemberUpdateSchema.safeParse({ name: 'Ana', _id: 'x' }).success).toBe(false);
+    expect(teamMemberUpdateSchema.safeParse({ isActive: 'no' }).success).toBe(false);
+  });
+
+  it('parses includeInactive as a boolean, defaulting to false', () => {
+    expect(teamMemberListQuerySchema.parse({})).toEqual({ includeInactive: false });
+    expect(teamMemberListQuerySchema.parse({ includeInactive: 'true' })).toEqual({
+      includeInactive: true,
+    });
+    expect(teamMemberListQuerySchema.safeParse({ includeInactive: 'yes' }).success).toBe(false);
   });
 });

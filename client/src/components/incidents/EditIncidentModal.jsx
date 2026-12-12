@@ -24,6 +24,7 @@ export function EditIncidentModal({ incident, open, onClose }) {
       {open && (
         <IncidentForm
           defaultValues={initial}
+          currentAssignee={incident.assignee}
           onSubmit={onSubmit}
           onCancel={onClose}
           submitLabel="Save changes"

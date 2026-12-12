@@ -5,11 +5,13 @@ import { SEVERITIES, STATUSES } from '@opsdesk/shared';
 import { useTeamMembers } from '../../hooks/useTeamMembers.js';
 import { Button } from '../ui/Button.jsx';
 import { Input, Select, Textarea } from '../ui/Field.jsx';
+import { assigneeOptions } from './assigneeOptions.js';
 import { EMPTY_FORM, SERVER_FIELD_MAP, incidentFormSchema } from './incidentFormSchema.js';
 
 /**
  * Create/edit form. Validates with the shared Zod rules before submitting; `onSubmit(values)`
  * may throw an ApiError, whose server-side field errors are shown on the matching fields.
+ * `currentAssignee` ({ id, name }) keeps a since-deactivated assignee selectable when editing.
  */
 export function IncidentForm({
   defaultValues = EMPTY_FORM,
@@ -17,6 +19,7 @@ export function IncidentForm({
   onCancel,
   submitLabel = 'Save',
   submitIcon = Save,
+  currentAssignee = null,
 }) {
   const { data: members = [] } = useTeamMembers();
   const {
@@ -71,7 +74,7 @@ export function IncidentForm({
         <Select
           label="Assignee"
           placeholder="Unassigned"
-          options={members.map((m) => ({ value: m.id, label: m.name }))}
+          options={assigneeOptions(members, currentAssignee)}
           error={errors.assignee?.message}
           {...register('assignee')}
         />

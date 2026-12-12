@@ -4,6 +4,7 @@ import { IncidentCreatePage } from '../pages/IncidentCreatePage.jsx';
 import { IncidentDetailPage } from '../pages/IncidentDetailPage.jsx';
 import { IncidentListPage } from '../pages/IncidentListPage.jsx';
 import { NotFoundPage } from '../pages/NotFoundPage.jsx';
+import { TeamPage } from '../pages/TeamPage.jsx';
 import { RouteError } from './RouteError.jsx';
 
 export const routes = [
@@ -16,6 +17,7 @@ export const routes = [
       { path: 'incidents', element: <IncidentListPage /> },
       { path: 'incidents/new', element: <IncidentCreatePage /> },
       { path: 'incidents/:key', element: <IncidentDetailPage /> },
+      { path: 'team', element: <TeamPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },
