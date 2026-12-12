@@ -28,8 +28,7 @@ const mongod = await MongoMemoryServer.create({
 });
 const uri = mongod.getUri('opsdesk-e2e');
 
-await connectDb(uri);
-await Promise.all(Object.values(mongoose.models).map((m) => m.syncIndexes()));
+await connectDb(uri); // builds the indexes, as the real server does
 const counts = await seedDatabase();
 console.log(`[e2e] mongod ${uri} (data in ${dbPath}); seeded`, counts);
 

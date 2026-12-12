@@ -1,5 +1,6 @@
 import { formatIncidentKey } from '@opsdesk/shared';
 import { Activity, Comment, Counter, Incident, TeamMember } from '../models/index.js';
+import { ensureIndexes } from '../db/connect.js';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -83,6 +84,9 @@ export async function seedDatabase({ incidentCount = 40, now = new Date(), seed 
   await Promise.all(
     [Activity, Comment, Counter, Incident, TeamMember].map((m) => m.deleteMany({})),
   );
+  // After the wipe, so old duplicates cannot block a unique index; before the inserts, so the
+  // demo data is checked against it.
+  await ensureIndexes();
 
   const members = await TeamMember.insertMany(MEMBERS);
 

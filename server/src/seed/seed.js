@@ -10,7 +10,8 @@ async function main() {
       'Refusing to seed: it wipes every OpsDesk collection. Set NODE_ENV=development (see .env.example).',
     );
   }
-  await connectDb(env.MONGODB_URI);
+  // Indexes are built by seedDatabase() after it wipes the old data.
+  await connectDb(env.MONGODB_URI, { indexes: false });
   try {
     const counts = await seedDatabase();
     console.log('Seeded OpsDesk:', counts);

@@ -15,8 +15,9 @@ export function useTestDb() {
     // A freshly downloaded mongod is scanned by macOS on its first launch, which can exceed the
     // library's 10 s default.
     mongod = await MongoMemoryServer.create({ instance: { launchTimeout: 60_000 } });
+    // connectDb builds the indexes itself, exactly as in production (no manual syncIndexes here,
+    // which once hid that the real server never created them).
     await connectDb(mongod.getUri());
-    await Promise.all(Object.values(mongoose.models).map((m) => m.syncIndexes()));
   });
 
   afterEach(async () => {
