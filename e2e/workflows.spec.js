@@ -10,12 +10,20 @@ const TOKEN = `e2e-${Date.now().toString(36)}`;
 const TITLE = `Checkout 502s from payments gateway ${TOKEN}`;
 let key; // INC-xxxx of the incident created in workflow 1
 
-/** Waits for the API call matching method + path regex and returns { status, body }. */
-async function apiCall(page, method, pathRe, action) {
+/**
+ * Waits for the API call matching method + path regex (and, optionally, a predicate on its query
+ * string) and returns { status, body }. The query predicate matters for list requests: without
+ * it, an unrelated GET /incidents still in flight (an earlier filter, a refetch) can be taken for
+ * the one the action triggered, which made the search step flaky.
+ */
+async function apiCall(page, method, pathRe, action, matchQuery = () => true) {
   const [response] = await Promise.all([
-    page.waitForResponse(
-      (r) => r.request().method() === method && pathRe.test(new URL(r.url()).pathname),
-    ),
+    page.waitForResponse((r) => {
+      const url = new URL(r.url());
+      return (
+        r.request().method() === method && pathRe.test(url.pathname) && matchQuery(url.searchParams)
+      );
+    }),
     action(),
   ]);
   const text = await response.text();
@@ -82,8 +90,12 @@ test.describe.serial('OpsDesk workflows', () => {
     await expect(table.getByRole('row')).not.toHaveCount(1); // header + data rows
 
     // Search (debounced) hits the API with q and narrows to our incident.
-    const search = await apiCall(page, 'GET', /^\/api\/v1\/incidents$/, () =>
-      page.getByLabel('Search').fill(TOKEN),
+    const search = await apiCall(
+      page,
+      'GET',
+      /^\/api\/v1\/incidents$/,
+      () => page.getByLabel('Search').fill(TOKEN),
+      (q) => q.get('q') === TOKEN,
     );
     expect(search.status).toBe(200);
     expect(search.body.meta).toMatchObject({ total: 1, page: 1 });
@@ -92,8 +104,12 @@ test.describe.serial('OpsDesk workflows', () => {
     await expect(table.getByRole('row')).toHaveCount(2);
 
     // Status + severity chips and the assignee filter, each reflected in the URL and the request.
-    const byStatus = await apiCall(page, 'GET', /^\/api\/v1\/incidents$/, () =>
-      page.getByRole('button', { name: 'Open', exact: true }).click(),
+    const byStatus = await apiCall(
+      page,
+      'GET',
+      /^\/api\/v1\/incidents$/,
+      () => page.getByRole('button', { name: 'Open', exact: true }).click(),
+      (q) => q.get('status') === 'Open' && q.get('q') === TOKEN,
     );
     expect(byStatus.body.data.every((i) => i.status === 'Open')).toBe(true);
     await page.getByRole('button', { name: 'High', exact: true }).click();
@@ -123,8 +139,12 @@ test.describe.serial('OpsDesk workflows', () => {
     // Clear, then sort by severity (most severe first) across all incidents.
     await page.getByRole('button', { name: 'Clear filters' }).first().click();
     await expect(page).toHaveURL(/\/incidents$/);
-    const sorted = await apiCall(page, 'GET', /^\/api\/v1\/incidents$/, () =>
-      page.getByLabel('Sort by').selectOption('severity'),
+    const sorted = await apiCall(
+      page,
+      'GET',
+      /^\/api\/v1\/incidents$/,
+      () => page.getByLabel('Sort by').selectOption('severity'),
+      (q) => q.get('sort') === 'severity',
     );
     const ranks = sorted.body.data.map((i) => ['Critical', 'High', 'Medium', 'Low'].indexOf(i.severity));
     expect(ranks).toEqual([...ranks].sort((a, b) => a - b));
