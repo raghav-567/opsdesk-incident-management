@@ -18,6 +18,7 @@
     "format": "prettier --write .",
     "test": "npm run test --workspaces --if-present",
     "build": "npm run build -w client",
+    "start": "npm run start -w server",
     "seed": "npm run seed -w server",
     "e2e": "playwright test"
   },

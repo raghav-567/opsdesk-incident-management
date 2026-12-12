@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import cors from 'cors';
 import express, { Router } from 'express';
 import helmet from 'helmet';
@@ -12,12 +13,40 @@ import { statsRouter } from './modules/stats/stats.routes.js';
 import { teamRouter } from './modules/team/team.routes.js';
 
 /**
+ * Serves the built React app (client/dist) from the same origin as the API: hashed assets are
+ * cached for a year, and any other GET outside /api returns index.html so client-side routes
+ * (e.g. /incidents/INC-0042) survive a reload.
+ */
+function serveClient(app, clientDist) {
+  const assetsDir = join(clientDist, 'assets');
+  app.use(
+    express.static(clientDist, {
+      index: false,
+      setHeaders(res, filePath) {
+        if (filePath.startsWith(assetsDir)) {
+          res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        }
+      },
+    }),
+  );
+  app.use((req, res, next) => {
+    const isApi = req.path === '/api' || req.path.startsWith('/api/');
+    if ((req.method !== 'GET' && req.method !== 'HEAD') || isApi) {
+      return next();
+    }
+    res.setHeader('Cache-Control', 'no-cache');
+    return res.sendFile(join(clientDist, 'index.html'));
+  });
+}
+
+/**
  * Builds the Express app without listening, so tests can drive it with supertest.
- * Feature routers are mounted on the v1 router as they are added.
+ * `clientDist`: when set, the built client is served too (production, single origin).
  */
 export function createApp({
   clientOrigin = 'http://localhost:5173',
   nodeEnv = process.env.NODE_ENV ?? 'production',
+  clientDist = null,
 } = {}) {
   const app = express();
 
@@ -34,6 +63,7 @@ export function createApp({
   v1.use('/incidents', requireDb, incidentRouter);
   v1.use('/stats', requireDb, statsRouter);
   app.use('/api/v1', v1);
+  if (clientDist) serveClient(app, clientDist);
 
   app.use(notFound);
   app.use(errorHandler(nodeEnv));

@@ -14,5 +14,22 @@ services:
       timeout: 5s
       retries: 5
 
+  # The whole app in one container (API + built web app). Opt-in, so `docker compose up -d` still
+  # starts MongoDB only for local development:
+  #   docker compose --profile app up -d --build      -> http://localhost:4000
+  app:
+    profiles: ['app']
+    build: .
+    container_name: opsdesk-app
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      MONGODB_URI: mongodb://mongo:27017/opsdesk
+      CLIENT_ORIGIN: http://localhost:4000
+    ports:
+      - '127.0.0.1:4000:4000'
+
 volumes:
   opsdesk-mongo-data:
