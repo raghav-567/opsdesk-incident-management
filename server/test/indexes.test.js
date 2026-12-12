@@ -42,7 +42,10 @@ describe('index creation on connect', () => {
       { key: { email: 1 }, unique: true },
     );
     const incidentIndexes = await indexKeys(mongoose.model('Incident'));
-    assert.deepEqual(incidentIndexes.find((i) => i.key.key), { key: { key: 1 }, unique: true });
+    assert.deepEqual(
+      incidentIndexes.find((i) => i.key.key),
+      { key: { key: 1 }, unique: true },
+    );
     assert.ok(incidentIndexes.some((i) => i.key.assignee === 1));
     assert.ok(incidentIndexes.some((i) => i.key.deletedAt === 1 && i.key.severityRank === 1));
   });
