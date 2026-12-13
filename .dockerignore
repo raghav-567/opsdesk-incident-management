@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+.git
+.github
+.code0
+.env
+.env.*
+!.env.example
+e2e-results
+e2e-report
+coverage
+*.log

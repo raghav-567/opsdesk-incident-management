@@ -1,0 +1,35 @@
+services:
+  mongo:
+    image: mongo:7
+    container_name: opsdesk-mongo
+    restart: unless-stopped
+    ports:
+      # Localhost only: this dev database has no login, so never expose it to the network.
+      - '127.0.0.1:27017:27017'
+    volumes:
+      - opsdesk-mongo-data:/data/db
+    healthcheck:
+      test: ['CMD', 'mongosh', '--quiet', '--eval', 'db.adminCommand("ping")']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # The whole app in one container (API + built web app). Opt-in, so `docker compose up -d` still
+  # starts MongoDB only for local development:
+  #   docker compose --profile app up -d --build      -> http://localhost:4000
+  app:
+    profiles: ['app']
+    build: .
+    container_name: opsdesk-app
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      MONGODB_URI: mongodb://mongo:27017/opsdesk
+      CLIENT_ORIGIN: http://localhost:4000
+    ports:
+      - '127.0.0.1:4000:4000'
+
+volumes:
+  opsdesk-mongo-data:

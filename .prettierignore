@@ -1,0 +1,8 @@
+node_modules
+dist
+coverage
+package-lock.json
+.github
+.code0
+e2e-results
+e2e-report
